@@ -1,0 +1,57 @@
+<div class="card"><table><tr><th>الاسم</th><th>النوع</th><th>الخصم</th><th>الرقم السري</th><th></th></tr>${DB.places.map(p=>`<tr><td>${e(p.name)}</td><td>${TYPES[p.type][0]}${p.scat?' · '+SCATS[p.scat][0]:''}</td><td>${n(p.pct)}٪</td><td dir="ltr">${e(p.pin)}</td><td><button class="sm" data-act="editpct" data-v="${p.id}">تعديل الخصم</button> <button class="sm" data-act="delplace" data-v="${p.id}">حذف</button></td></tr>`).join('')}</table></div>`;
+if(atab==='codes')b=`<div class="card"><table><tr><th>الكود</th><th>المكان</th><th>العروسة</th><th>الخصم</th><th>الحالة</th></tr>${DB.codes.map(c=>`<tr><td dir="ltr">${c.code}</td><td>${e(P(c.place)?.name||'')}</td><td>${e(DB.brides[c.bride]?.name||'')}</td><td>${n(c.pct)}٪</td><td>${c.status==='active'?'فعّال':'مستخدم'}</td></tr>`).join('')||'<tr><td>لسه مفيش أكواد</td></tr>'}</table></div>`;
+if(atab==='book')b=`<div class="card"><table><tr><th>المكان</th><th>العروسة</th><th>التاريخ</th><th>الحالة</th></tr>${DB.bookings.map(x=>`<tr><td>${e(P(x.place)?.name||'')}</td><td>${e(DB.brides[x.bride]?.name||'')}</td><td>${fdate(x.date)} ${e(x.time)}</td><td>${x.status}</td></tr>`).join('')||'<tr><td>مفيش حجوزات</td></tr>'}</table></div>`;
+if(atab==='tpl')b=`<div class="card"><div class="mu" style="margin-bottom:8px">الأغراض دي بتتضاف لكل عروسة جديدة.</div><table>${DB.template.map((t,i)=>`<tr><td>${SCATS[t[0]][0]}</td><td>${e(t[1])}</td><td>${money(t[2])}</td><td><button class="sm" data-act="deltpl" data-v="${i}">حذف</button></td></tr>`).join('')}</table><div style="display:grid;grid-template-columns:1fr 2fr 1fr;gap:8px;margin-top:10px"><select id="tc">${Object.entries(SCATS).map(([k,v])=>`<option value="${k}">${v[0]}</option>`).join('')}</select><input id="tt" placeholder="الغرض"><input id="tp" type="number" placeholder="السعر"></div><button class="btn inl" data-act="addtpl">إضافة</button></div>`;
+if(atab==='set')b=`<div class="card"><label>تغيير الرقم السري للإدارة</label><input id="newpin" type="password"><button class="btn inl" data-act="setpin">حفظ</button></div>`;
+return `<div class="scr admin"><div class="top"><div><div class="mu">الإدارة</div><h1>لوحة الإدارة</h1></div><div class="sm" data-act="logout">خروج</div></div><div class="tabs">${tabs.map(([k,t])=>`<div class="${atab===k?'a':''}" data-act="at" data-v="${k}">${t}</div>`).join('')}</div>${b}</div>`;}
+/* ===== scanning ===== */
+function stopScan(){if(scanStream){scanStream.getTracks().forEach(t=>t.stop());scanStream=null;}}
+async function scan(){const v=document.getElementById('vid');
+ if(!('BarcodeDetector' in window)||!navigator.mediaDevices){toast('الكاميرا مش مدعومة هنا، اكتبي الكود يدوي');return;}
+ try{scanStream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'environment'}});v.srcObject=scanStream;v.style.display='block';await v.play();
+ const det=new BarcodeDetector({formats:['qr_code']});const tick=async()=>{if(!scanStream)return;try{const r=await det.detect(v);if(r[0]){stopScan();document.getElementById('vc').value=r[0].rawValue;doVerify(r[0].rawValue);return;}}catch(_){}setTimeout(tick,300);};tick();}
+ catch(_){toast('مقدرتش أفتح الكاميرا. اكتبي الكود يدوي');}}
+function doVerify(code){code=(code||'').trim().toUpperCase();const c=DB.codes.find(x=>x.code===code);
+ if(!c)vres={ok:false,msg:'الكود غير موجود'};
+ else if(c.place!==S.id)vres={ok:false,msg:'الكود ده لمتجر تاني'};
+ else if(c.status!=='active')vres={ok:false,msg:'الكود ده اتستخدم قبل كده'};
+ else if(c.until&&c.until<iso(new Date()))vres={ok:false,msg:'الكود منتهي'};
+ else vres={ok:true,msg:'الكود صالح',code:c.code,pct:c.pct,bride:DB.brides[c.bride]?.name};
+ render();}
+/* ===== events ===== */
+function bind(){}
+document.addEventListener('click',ev=>{
+ const g=ev.target.closest('[data-go]');if(g){go(g.dataset.go);return;}
+ const el=ev.target.closest('[data-act]');if(!el)return;const a=el.dataset.act,v=el.dataset.v;const $=id=>document.getElementById(id);
+ const A={
+  lt(){document.querySelectorAll('.login .tabs div').forEach(d=>d.classList.toggle('a',d===el));$('lf').innerHTML=loginForm(v);},
+  loginBride(){const nm=$('bn').value.trim();if(!nm)return toast('اكتبي اسمك');const id='b'+uid();DB.brides[id]={name:nm,date:$('bd').value||'2027-03-04',budget:+$('bb').value||300000,items:DB.template.map(t=>({id:uid(),cat:t[0],title:t[1],price:t[2],done:false}))};save();setS({role:'bride',id});tab='home';go('');render();},
+  loginVendor(){const p=P($('vp').value);if($('vpin').value!==p.pin)return toast('الرقم السري غلط');setS({role:'vendor',id:p.id});vtab='verify';vres=null;render();},
+  loginAdmin(){if($('apin').value!==DB.admin.pin)return toast('الرقم السري غلط');setS({role:'admin',id:'admin'});render();},
+  logout(){S=null;localStorage.removeItem('gahazy_sess');go('');render();},
+  tab(){tab=v;go('');render();},back(){history.back();},
+  ltab(){listTab=v;render();},stab(){shopTab=v;render();},
+  toggle(){const i=me().items.find(x=>x.id===v);i.done=!i.done;save();render();},
+  delitem(){me().items=me().items.filter(x=>x.id!==v);save();render();},
+  additem(){const t=$('ni').value.trim();if(!t)return;me().items.push({id:uid(),cat:listTab,title:t,price:+$('np').value||0,done:false});save();render();},
+  cm(){calMonth=new Date(calMonth.getFullYear(),calMonth.getMonth()+(+v),1);render();},
+  bday(){selDate=v;render();},
+  book(){if(!selDate)return toast('اختاري يوم الأول');const p=P(v);if(p.unavail.includes(selDate)||DB.bookings.some(b=>b.place===v&&b.date===selDate&&b.status!=='cancelled'))return toast('اليوم ده مش متاح');DB.bookings.push({id:uid(),place:v,bride:S.id,date:selDate,time:$('bt').value,status:'pending'});save();selDate=null;toast('تم إرسال طلب الحجز');tab='wal';go('');render();},
+  getcode(){const p=P(v);const c={code:mkCode(v),place:v,bride:S.id,pct:p.pct,status:'active',until:p.until||''};DB.codes.push(c);save();toast('الكود جاهز في محفظتك');render();},
+  vt(){vtab=v;render();},
+  scan(){scan();},verify(){doVerify($('vc').value);},
+  confirmcode(){const c=DB.codes.find(x=>x.code===v);c.status='used';c.usedAt=new Date().toISOString();save();vres=null;toast('تم تأكيد الاستخدام');render();},
+  vday(){const p=P(S.id);if(DB.bookings.some(b=>b.place===p.id&&b.date===v&&b.status!=='cancelled'))return toast('اليوم محجوز');p.unavail=p.unavail.includes(v)?p.unavail.filter(x=>x!==v):[...p.unavail,v];save();render();},
+  bconf(){DB.bookings.find(b=>b.id===v).status='confirmed';save();render();},
+  at(){atab=v;render();},
+  addplace(){const nm=$('pname').value.trim();if(!nm)return toast('اكتبي الاسم');const t=$('ptype').value;const pk=$('ppk').value.split('\n').map(l=>l.split('|')).filter(x=>x[1]).map(x=>({n:x[0].trim(),price:+x[1]}));DB.places.push({id:'p'+uid(),type:t,scat:t==='store'?$('pscat').value:undefined,name:nm,area:$('parea').value,desc:$('pdesc').value,rating:5,reviews:0,verified:false,packages:pk,pct:+$('ppct').value||0,until:$('puntil').value,pin:$('ppin').value,unavail:[],phone:$('pphone').value,img:$('pimg').value});save();toast('تمت الإضافة');render();},
+  delplace(){if(confirm('حذف؟')){DB.places=DB.places.filter(p=>p.id!==v);save();render();}},
+  editpct(){const x=prompt('نسبة الخصم الجديدة ٪');if(x===null)return;P(v).pct=+x||0;save();render();},
+  addtpl(){const t=$('tt').value.trim();if(!t)return;DB.template.push([$('tc').value,t,+$('tp').value||0]);save();render();},
+  deltpl(){DB.template.splice(+v,1);save();render();},
+  setpin(){const x=$('newpin').value;if(x.length<4)return toast('٤ أرقام على الأقل');DB.admin.pin=x;save();toast('تم الحفظ');}
+ };
+ if(A[a])A[a]();
+});
+
+//END
