@@ -8,7 +8,7 @@ var I="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0
 try{var l=D.createElement("link");l.rel="icon";l.href=I;D.head.appendChild(l);
 var m={name:N,short_name:N,lang:"ar",dir:"rtl",start_url:location.href.split("#")[0],display:"standalone",background_color:"#fbf6f1",theme_color:"#c98b87",icons:[{src:I,sizes:"any",type:"image/svg+xml"}]};
 l=D.createElement("link");l.rel="manifest";l.href=URL.createObjectURL(new Blob([JSON.stringify(m)],{type:"application/manifest+json"}));D.head.appendChild(l)}catch(e){}
-Promise.all(F.map(function(f){return fetch(f+".txt?v=1").then(function(r){if(!r.ok)throw f;return r.text()}).then(function(t){t=t.trim();if(t.slice(-5)!="//END")throw f;return t.slice(0,-5)})})).then(function(T){
+Promise.all(F.map(function(f){return fetch(f+".txt?v=2").then(function(r){if(!r.ok)throw f;return r.text()}).then(function(t){t=t.trim();if(t.slice(-5)!="//END")throw f;return t.slice(0,-5)})})).then(function(T){
 var s=D.createElement("style");s.textContent=T.shift();D.head.appendChild(s);
 s=D.createElement("script");s.textContent=T.join("\n");D.body.appendChild(s)}).catch(function(f){D.getElementById("app").innerHTML="<p style='padding:30px;text-align:center'>"+"\u0645\u0644\u0641 \u0646\u0627\u0642\u0635 \u0623\u0648 \u063a\u0644\u0637: "+f+".txt</p>"});
 </script></body></html>
