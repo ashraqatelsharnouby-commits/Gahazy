@@ -8,7 +8,7 @@ const SCATS={kitchen:['الأدوات المنزلية','pot'],appliance:['ال�
 const uid=()=>Math.random().toString(36).slice(2,9);
 let DB={admin:{pin:''},places:[],bookings:[],codes:[],template:[],brides:{}};
 /* ===== Supabase sync ===== */
-const SB_URL='https://pkehgfxgxyfqewcbomaz.supabase.co',SB_KEY='sb_publishable_Ea3pzCW42Tv147bpSyg5WQ_dwf_wSRs';
+const SB_URL='https://pkehgfngxyfqewcbomaz.supabase.co',SB_KEY='sb_publishable_Ea3pzCW42Tv147bpSyg5WQ_dwf_wSRs';
 const TBL={places:'id',brides:'id',checklist_items:'id',bookings:'id',codes:'code',template_items:'id',settings:'key'};
 const ORDER=['places','brides','checklist_items','bookings','codes','template_items','settings'];
 const nz=x=>x===''||x===undefined?null:x;
