@@ -5,5 +5,9 @@ async function boot(){document.getElementById('app').innerHTML='<div class="logi
  setInterval(async()=>{if(syncing||dirty||document.hidden)return;const ae=document.activeElement;if(ae&&/INPUT|SELECT|TEXTAREA/.test(ae.tagName))return;if(scanStream)return;
   try{const before=JSON.stringify(LAST);await loadAll();if(JSON.stringify(LAST)!==before)render();}catch(_){}},20000);}
 boot();
-
+var _lf=loginForm;loginForm=function(r){if(r==='vreg')return `<label>نوع المكان</label><select id="rt">${Object.entries(TYPES).map(([k,v])=>`<option value="${k}">${v[0]}</option>`).join('')}</select><label>لو متجر: القسم</label><select id="rs">${Object.entries(SCATS).map(([k,v])=>`<option value="${k}">${v[0]}</option>`).join('')}</select><label>اسم المكان</label><input id="rn"><label>العنوان / المنطقة</label><input id="ra"><label>رقم التليفون</label><input id="rp" type="tel"><label>خصم العرايس ٪ (اختياري)</label><input id="rd" type="number" value="0"><label>اختاري رقم سري (٤ أرقام أو أكتر)</label><input id="rk" type="password" inputmode="numeric"><button class="btn" data-act="regVendor">سجّلي المكان</button>`;var h=_lf(r);return r==='vendor'?h+'<button class="btn sec" style="margin-top:10px" data-act="vregopen">مكان جديد؟ سجّلي مكانك</button>':h;};
+document.addEventListener('click',function(ev){var el=ev.target.closest('[data-act]');if(!el)return;var a=el.dataset.act,$=function(i){return document.getElementById(i)};
+if(a==='vregopen')$('lf').innerHTML=loginForm('vreg');
+if(a==='regVendor'){var nm=$('rn').value.trim(),pin=$('rk').value.trim();if(!nm)return toast('اكتبي اسم المكان');if(pin.length<4)return toast('الرقم السري ٤ أرقام على الأقل');var t=$('rt').value,id='p'+uid();DB.places.push({id:id,type:t,scat:t==='store'?$('rs').value:undefined,name:nm,area:$('ra').value,desc:'',rating:5,reviews:0,verified:false,packages:[],pct:+$('rd').value||0,until:'',pin:pin,unavail:[],phone:$('rp').value,img:''});save();setS({role:'vendor',id:id});vtab='verify';vres=null;toast('تم تسجيل المكان');render();}});
+(function(){var s=document.createElement('style');s.textContent='html,body,#app{overflow-x:hidden}.pic,.hs{position:relative}';document.head.appendChild(s)})();
 //END
