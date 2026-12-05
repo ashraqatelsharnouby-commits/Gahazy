@@ -1,0 +1,463 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#14122b">
+<title>قد إيه تعرفني؟</title>
+<style>
+:root{--bg:#14122b;--bg2:#1d1a3d;--card:#241f4d;--line:#37307a;--text:#f4efff;--mute:#b4abd9;--rose:#ff8fa8;--gold:#ffd28a;--ok:#8fe3c0}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;min-height:100%}
+body{background:radial-gradient(1200px 600px at 50% -10%,#2b2468 0,var(--bg) 60%) fixed;color:var(--text);font-family:"Segoe UI",Tahoma,"Noto Naskh Arabic","Noto Sans Arabic",system-ui,sans-serif;font-size:18px;line-height:1.7}
+#app{max-width:520px;margin:0 auto;padding:22px 18px 40px;min-height:100vh;display:flex;flex-direction:column}
+h1{font-size:30px;margin:6px 0 4px;line-height:1.3}
+h2{font-size:23px;margin:8px 0 10px;line-height:1.5}
+p{margin:6px 0}
+.mute{color:var(--mute);font-size:16px}
+.top{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;min-height:40px}
+.back{background:none;border:0;color:var(--mute);font:inherit;font-size:16px;padding:8px 0;cursor:pointer}
+.stars{font-size:14px;color:var(--gold);letter-spacing:6px;opacity:.8}
+.btn{display:block;width:100%;border:0;border-radius:18px;padding:15px 18px;font:inherit;font-weight:700;font-size:18px;color:#2a1030;background:linear-gradient(135deg,var(--rose),var(--gold));cursor:pointer;margin:10px 0;text-align:center}
+.btn.alt{background:var(--card);color:var(--text);border:1px solid var(--line);font-weight:600}
+.btn.ghost{background:none;color:var(--mute);border:1px dashed var(--line);font-weight:500}
+.btn:active{transform:scale(.98)}
+.btn[disabled]{opacity:.45}
+.tile{display:block;width:100%;text-align:right;background:var(--card);border:1px solid var(--line);border-radius:22px;padding:18px;margin:12px 0;color:var(--text);font:inherit;cursor:pointer}
+.tile b{display:block;font-size:21px;margin-bottom:4px}
+.tile span{color:var(--mute);font-size:16px}
+input,textarea{width:100%;background:var(--bg2);border:1px solid var(--line);border-radius:16px;color:var(--text);font:inherit;padding:13px 14px;outline:none;margin:6px 0}
+input:focus,textarea:focus{border-color:var(--rose)}
+textarea{min-height:130px;resize:vertical}
+.seg{display:flex;gap:10px;margin:8px 0}
+.seg button{flex:1;padding:12px;border-radius:16px;border:1px solid var(--line);background:var(--bg2);color:var(--text);font:inherit;cursor:pointer}
+.seg button.on{background:var(--rose);color:#2a1030;border-color:var(--rose);font-weight:700}
+.bar{height:6px;background:var(--bg2);border-radius:6px;margin:8px 0 16px;overflow:hidden}
+.bar i{display:block;height:100%;background:linear-gradient(90deg,var(--rose),var(--gold));transition:width .3s}
+.q{font-size:23px;line-height:1.6;margin:10px 0 8px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:26px;padding:26px 22px;margin:12px 0;min-height:240px;display:flex;flex-direction:column;justify-content:center}
+.card .cat{color:var(--gold);font-size:15px;margin-bottom:10px}
+.card .txt{font-size:25px;line-height:1.7}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}
+.chips button{border:1px solid var(--line);background:var(--bg2);color:var(--mute);font:inherit;font-size:15px;padding:7px 14px;border-radius:20px;cursor:pointer}
+.chips button.on{background:var(--gold);color:#2a1030;border-color:var(--gold);font-weight:700}
+.row{display:flex;gap:10px}.row .btn{margin:10px 0}
+.pair{background:var(--bg2);border-radius:16px;padding:12px 14px;margin:8px 0}
+.pair small{display:block;color:var(--mute);font-size:14px}
+.sec{border-radius:22px;padding:16px;margin:14px 0;background:var(--card);border:1px solid var(--line)}
+.sec.g{border-color:#3a8f72}.sec.t{border-color:#a8814c}
+.sec h3{margin:0 0 8px;font-size:19px}
+.item{border-top:1px solid var(--line);padding:10px 0}.item:first-of-type{border-top:0}
+.item .qq{color:var(--mute);font-size:15px}
+.note{font-size:15px;color:var(--mute);text-align:center;margin-top:auto;padding-top:18px}
+.link{width:100%;direction:ltr;font-size:13px;min-height:70px}
+.toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%);background:var(--ok);color:#10261d;padding:10px 20px;border-radius:20px;font-size:16px;font-weight:700;z-index:9}
+.hero{font-size:56px;text-align:center;margin:18px 0 0}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script>
+(function(){
+var app=document.getElementById('app');
+var ls={get:function(k){try{return localStorage.getItem(k)}catch(e){return null}},set:function(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
+var me={name:ls.get('cg_name')||'',g:ls.get('cg_g')||''};
+function s(m,f,g){return (g||me.g)==='f'?f:m}
+function esc(x){return String(x==null?'':x).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
+function $(h){var d=document.createElement('div');d.innerHTML=h;return d.firstElementChild}
+function toast(t){var e=$('<div class="toast">'+esc(t)+'</div>');document.body.appendChild(e);setTimeout(function(){e.remove()},1800)}
+
+/* ---------- الأسئلة ---------- */
+// a = اللي بيجاوب (جنسه ag), v = اللي بيخمّن (جنسه vg), n = اسم صاحب الإجابة
+var Q=[
+{self:function(g,p){return 'إيه أول حاجة لاحظتها '+(p==='f'?'فيها':'فيه')+'؟'},
+ about:function(n,ag,vg){return 'إيه أول حاجة '+n+' '+s('لاحظها','لاحظتها',ag)+' '+s('فيك','فيكي',vg)+'؟'}},
+{self:function(){return 'لو عندك يوم فاضي من غير أي التزام، بتعمل إيه؟'},
+ about:function(n,ag){return 'لو عند '+n+' يوم فاضي من غير أي التزام، '+s('بيعمل','بتعمل',ag)+' إيه؟'}},
+{self:function(g){return 'إيه أكتر حاجة بتخليك تحس إنك '+s('مرتاح','مرتاحة',g)+' مع حد؟'},
+ about:function(n,ag){return 'إيه أكتر حاجة بتخلي '+n+' '+s('يحس إنه مرتاح','تحس إنها مرتاحة',ag)+' مع حد؟'}},
+{self:function(g){return 'لما '+s('بتزعل','بتزعلي',g)+'، بتحب حد يسيبك لوحدك ولا يقعد جنبك؟'},
+ about:function(n,ag){return 'لما '+n+' '+s('بيزعل','بتزعل',ag)+'، '+s('بيحب','بتحب',ag)+' حد '+s('يسيبه لوحده','يسيبها لوحدها',ag)+' ولا يقعد '+s('جنبه','جنبها',ag)+'؟'}},
+{self:function(){return 'إيه أحلى حاجة حصلتلك السنة دي؟'},
+ about:function(n){return 'إيه أحلى حاجة حصلت ل'+n+' السنة دي؟'}},
+{self:function(){return 'إيه أكتر حاجة نفسك نعملها مع بعض أول سنة؟'},
+ about:function(n){return 'إيه أكتر حاجة نفس '+n+' تعملوها مع بعض أول سنة؟'}},
+{self:function(g){return 'إيه اللي بيخليك تحس إنك '+s('مش مفهوم','مش مفهومة',g)+'؟'},
+ about:function(n,ag){return 'إيه اللي بيخلي '+n+' '+s('يحس إنه مش مفهوم','تحس إنها مش مفهومة',ag)+'؟'}},
+{self:function(){return 'لو هتعيد حاجة واحدة في حياتك، هتكون إيه؟'},
+ about:function(n,ag){return 'لو '+n+' '+s('هيعيد','هتعيد',ag)+' حاجة واحدة في حياته'+s('','ا',ag).replace('ا','ا')+'، هتكون إيه؟'}},
+{self:function(){return 'إيه الحاجة الصغيرة اللي بتفرحك من غير مناسبة؟'},
+ about:function(n){return 'إيه الحاجة الصغيرة اللي بتفرّح '+n+' من غير مناسبة؟'}},
+{self:function(g){return 'لما '+s('بتتضايق','بتتضايقي',g)+' من حد قريب منك، '+s('بتعمل','بتعملي',g)+' إيه؟'},
+ about:function(n,ag){return 'لما '+n+' '+s('بيتضايق','بتتضايق',ag)+' من حد قريب منه'+s('','ا',ag)+'، '+s('بيعمل','بتعمل',ag)+' إيه؟'}},
+{self:function(){return 'إيه شكل البيت اللي بتحلم بيه؟'},
+ about:function(n){return 'إيه شكل البيت اللي '+n+' بيحلم بيه؟'}},
+{self:function(g){return 'إيه الحاجة اللي نفسك تقولها ومش '+s('عارف','عارفة',g)+' تقولها؟'},
+ about:function(n,ag){return 'إيه الحاجة اللي نفس '+n+' يقولها ومش '+s('عارف','عارفة',ag)+' يقولها؟'}}
+];
+// إصلاح بسيط لصياغة السؤال ٨ و١٠ (ضمير الغايب)
+Q[7].about=function(n,ag){return 'لو '+n+' '+s('هيعيد','هتعيد',ag)+' حاجة واحدة في حياة'+s('ه','ها',ag)+'، هتكون إيه؟'};
+Q[9].about=function(n,ag){return 'لما '+n+' '+s('بيتضايق','بتتضايق',ag)+' من حد قريب '+s('منه','منها',ag)+'، '+s('بيعمل','بتعمل',ag)+' إيه؟'};
+Q[11].about=function(n,ag){return 'إيه الحاجة اللي نفس '+n+' '+s('يقولها','تقولها',ag)+' ومش '+s('عارف','عارفة',ag)+' '+s('يقولها','تقولها',ag)+'؟'};
+
+/* ---------- كروت الكلام ---------- */
+var CATS=['خفيف','ذكريات','أحلامنا','إحنا مع بعض'];
+var C=[
+[0,function(){return 'لو عندنا يوم فاضي بالكامل، هنعمل إيه؟'}],
+[0,function(){return 'إيه أكلة تفضل تحبها من وإنت صغير؟'}],
+[0,function(g){return 'لو '+s('كنت','كنتي',g)+' هتسافر بكرة لأي مكان، هتروح فين؟'}],
+[0,function(){return 'إيه الحاجة الصغيرة اللي بتفرحك من غير مناسبة؟'}],
+[0,function(){return 'مسلسل أو فيلم تقدر تتفرج عليه ألف مرة؟'}],
+[0,function(){return 'إيه أغرب حاجة بتخاف منها وهي مش مخيفة؟'}],
+[0,function(){return 'لو هتختار لينا ليلة هادية، شكلها إيه؟'}],
+[0,function(){return 'إيه الأغنية اللي لو اشتغلت دلوقتي هتبقى مبسوط؟'}],
+[1,function(){return 'إيه أول حاجة لاحظتها فيا؟'}],
+[1,function(){return 'إيه أحلى حاجة حصلتلك السنة دي؟'}],
+[1,function(){return 'فاكر أول مرة اتكلمنا؟ حصل إيه بالظبط؟'}],
+[1,function(){return 'إيه أحلى خروجة أو لحظة بينا لحد دلوقتي؟'}],
+[1,function(){return 'إيه الحاجة اللي اتغيرت فيك من يوم ما عرفتني؟'}],
+[1,function(){return 'إيه أكتر موقف ضحكنا فيه من قلبنا؟'}],
+[1,function(g){return 'لو هتعيد حاجة واحدة في حياتك، هتكون إيه؟'}],
+[2,function(){return 'إيه أكتر حاجة نفسك نعملها مع بعض أول سنة؟'}],
+[2,function(){return 'إيه شكل البيت اللي بتحلم بيه؟'}],
+[2,function(){return 'مكان نفسك نروحه سوا مرة واحدة على الأقل؟'}],
+[2,function(){return 'إيه عادة صغيرة نفسك تبقى بيننا كل أسبوع؟'}],
+[2,function(){return 'إيه حاجة نفسك تتعلمها أو تجربها السنة الجاية؟'}],
+[2,function(){return 'تحب أيامنا العادية تبقى شكلها إيه؟'}],
+[3,function(g){return 'إيه أكتر حاجة بتخليك تحس إنك '+s('مرتاح','مرتاحة',g)+' مع حد؟'}],
+[3,function(g){return 'لما '+s('بتزعل','بتزعلي',g)+'، بتحب حد يسيبك لوحدك ولا يقعد جنبك؟'}],
+[3,function(g){return 'إيه اللي بيخليك تحس إنك '+s('مش مفهوم','مش مفهومة',g)+'؟'}],
+[3,function(g){return 'لما '+s('بتتضايق','بتتضايقي',g)+' من حد قريب منك، '+s('بتعمل','بتعملي',g)+' إيه؟'}],
+[3,function(g){return 'إيه الحاجة اللي نفسك تقولها ومش '+s('عارف','عارفة',g)+' تقولها؟'}],
+[3,function(){return 'إيه كلمة أو تصرف صغير مني بيفرق معاك في يومك؟'}],
+[3,function(){return 'إمتى بتحس إننا قريبين من بعض أكتر؟'}],
+[3,function(){return 'لو اختلفنا، إيه أحسن طريقة نهدى بيها ونكمل كلام؟'}],
+[3,function(){return 'إيه الحاجة اللي نفسك أسمعها أكتر؟'}],
+[3,function(){return 'إيه أهم حاجة في البيت بالنسبالك، تحب نتفق عليها من دلوقتي؟'}],
+[3,function(){return 'إيه الحاجة اللي بتحس إني بفهمها فيك من غير ما تقول؟'}],
+[2,function(){return 'إيه حاجة صغيرة نعملها كل يوم تقربنا من بعض وإحنا بعيد؟'}]
+];
+
+/* ---------- ترميز الرابط ---------- */
+function b64e(u8){var s='';for(var i=0;i<u8.length;i++)s+=String.fromCharCode(u8[i]);return btoa(s).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')}
+function b64d(t){t=t.replace(/-/g,'+').replace(/_/g,'/');while(t.length%4)t+='=';var s=atob(t),u=new Uint8Array(s.length);for(var i=0;i<s.length;i++)u[i]=s.charCodeAt(i);return u}
+function enc(obj){
+  var raw=new TextEncoder().encode(JSON.stringify(obj));
+  if(window.CompressionStream){
+    var cs=new CompressionStream('deflate-raw');var w=cs.writable.getWriter();w.write(raw);w.close();
+    return new Response(cs.readable).arrayBuffer().then(function(b){return 'z'+b64e(new Uint8Array(b))});
+  }
+  return Promise.resolve('p'+b64e(raw));
+}
+function dec(t){
+  t=(t||'').trim();var k=t[0],body=t.slice(1);
+  try{
+    var u=b64d(body);
+    if(k==='z'){
+      var ds=new DecompressionStream('deflate-raw');var w=ds.writable.getWriter();w.write(u);w.close();
+      return new Response(ds.readable).arrayBuffer().then(function(b){return JSON.parse(new TextDecoder().decode(b))});
+    }
+    return Promise.resolve(JSON.parse(new TextDecoder().decode(u)));
+  }catch(e){return Promise.reject(e)}
+}
+function base(){return location.href.split('#')[0]}
+function share(url,text){
+  if(navigator.share){navigator.share({title:'قد إيه تعرفني؟',text:text,url:url}).catch(function(){})}
+  else copy(url);
+}
+function copy(t){
+  if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(t).then(function(){toast('اتنسخ')},function(){toast('انسخيه بإيدك')})}
+  else toast('انسخ اللينك بإيدك');
+}
+
+/* ---------- الشاشات ---------- */
+function render(html){app.innerHTML=html;window.scrollTo(0,0)}
+function top(back){return '<div class="top">'+(back?'<button class="back" data-go="'+back+'">‹ رجوع</button>':'<span></span>')+'<span class="stars">✦ ✦ ✦</span></div>'}
+function on(sel,fn){var e=app.querySelector(sel);if(e)e.addEventListener('click',fn)}
+function onAll(sel,fn){[].forEach.call(app.querySelectorAll(sel),function(e){e.addEventListener('click',function(){fn(e)})})}
+function wireGo(){onAll('[data-go]',function(e){location.hash=e.getAttribute('data-go')==='home'?'':e.getAttribute('data-go')})}
+
+function whoBlock(){
+  return '<p class="mute">اسمك إيه؟</p><input id="nm" maxlength="20" placeholder="الاسم" value="'+esc(me.name)+'">'+
+  '<p class="mute">وإنت…</p><div class="seg"><button data-g="f" class="'+(me.g==='f'?'on':'')+'">بنت</button><button data-g="m" class="'+(me.g==='m'?'on':'')+'">ولد</button></div>';
+}
+function wireWho(){
+  onAll('[data-g]',function(e){me.g=e.getAttribute('data-g');[].forEach.call(app.querySelectorAll('[data-g]'),function(b){b.classList.toggle('on',b===e)})});
+}
+function readWho(){var n=(app.querySelector('#nm').value||'').trim();if(!n||!me.g){toast('اكتب اسمك واختار');return false}me.name=n;ls.set('cg_name',n);ls.set('cg_g',me.g);return true}
+
+function home(){testHome()}
+
+/* وضع ١: صاحب الإجابات */
+var ans={i:0,a:[]};
+function mineStart(){
+  render(top()+tabs('m')+'<h2>الأول، عرّفني بيك</h2><p class="mute">هتجاوب على ١٢ سؤال عن نفسك. بعدها هتاخد لينك تبعته للتاني يخمّن إجاباتك.</p>'+whoBlock()+'<button class="btn" id="go">يلا نبدأ</button>');
+  wireGo();wireWho();
+  on('#go',function(){if(!readWho())return;ans={i:0,a:[]};mineQ()});
+}
+function mineQ(){
+  var i=ans.i;
+  render(top()+'<div class="bar"><i style="width:'+(i/Q.length*100)+'%"></i></div><p class="mute">سؤال '+(i+1)+' من '+Q.length+'</p>'+
+  '<div class="q">'+esc(Q[i].self(me.g,me.g==='f'?'m':'f'))+'</div>'+
+  '<textarea id="t" placeholder="اكتب براحتك…">'+esc(ans.a[i]||'')+'</textarea>'+
+  '<button class="btn" id="nx">'+(i===Q.length-1?'خلصت':'اللي بعده')+'</button>'+
+  '<div class="row">'+(i>0?'<button class="btn alt" id="pv">السابق</button>':'')+'<button class="btn ghost" id="sk">أفضّل أسيبه</button></div>');
+  var t=app.querySelector('#t');
+  function save(){ans.a[i]=t.value.trim()}
+  function next(){if(i===Q.length-1)mineDone();else{ans.i++;mineQ()}}
+  on('#nx',function(){save();next()});
+  on('#sk',function(){ans.a[i]='';next()});
+  on('#pv',function(){save();ans.i--;mineQ()});
+}
+function mineDone(){
+  var n=ans.a.filter(function(x){return x}).length;
+  if(!n){toast('جاوب على سؤال واحد على الأقل');ans.i=0;mineQ();return}
+  enc({n:me.name,g:me.g,a:ans.a}).then(function(code){
+    var url=base()+'#/guess='+code;
+    render(top()+'<div class="hero">💌</div><h2 style="text-align:center">جاهز. ابعت اللينك ده للتاني</h2>'+
+    '<p class="mute" style="text-align:center">يفتحه من موبايله ويخمّن إجاباتك. متقوليش حاجة قبل ما يخلص.</p>'+
+    '<button class="btn" id="sh">ابعت اللينك</button><button class="btn alt" id="cp">انسخ اللينك</button>'+
+    '<textarea class="link" readonly id="lk">'+esc(url)+'</textarea>'+
+    '<button class="btn ghost" data-go="#/code">التاني بعتلي ردّه؟ افتحه من هنا</button>');
+    wireGo();
+    on('#sh',function(){share(url,'جاوبت على أسئلة عن نفسي. تعرفني قد إيه؟')});
+    on('#cp',function(){copy(url)});
+    app.querySelector('#lk').addEventListener('focus',function(e){e.target.select()});
+  });
+}
+
+/* وضع ١: المخمّن */
+var G={d:null,i:0,g:[],ord:[],ri:0,mk:[]};
+function guessIntro(data){
+  G={d:data,i:0,g:[],ord:[],ri:0,mk:[]};
+  data.a.forEach(function(x,i){if(x)G.ord.push(i)});
+  render(top()+'<div class="hero">🔮</div><h2 style="text-align:center">'+esc(data.n)+' جاوب'+s('','ت',data.g)+' عن نفس'+s('ه','ها',data.g)+'</h2>'+
+  '<p class="mute" style="text-align:center">هتشوف '+G.ord.length+' أسئلة. خمّن إجابة كل واحد، وبعدين تشوفوا الحقيقة سوا.</p>'+whoBlock()+'<button class="btn" id="go">يلا أخمّن</button>');
+  wireWho();
+  on('#go',function(){if(!readWho())return;guessQ()});
+}
+function guessQ(){
+  var k=G.i,qi=G.ord[k];
+  render(top()+'<div class="bar"><i style="width:'+(k/G.ord.length*100)+'%"></i></div><p class="mute">سؤال '+(k+1)+' من '+G.ord.length+'</p>'+
+  '<div class="q">'+esc(Q[qi].about(G.d.n,G.d.g,me.g))+'</div>'+
+  '<textarea id="t" placeholder="'+esc(s('خمّن','خمّني')+' إجابته'+s('','ا',G.d.g).replace('ا','ا'))+'…">'+esc(G.g[qi]||'')+'</textarea>'+
+  '<button class="btn" id="nx">'+(k===G.ord.length-1?'خلصت':'اللي بعده')+'</button>'+
+  (k>0?'<button class="btn alt" id="pv">السابق</button>':''));
+  var t=app.querySelector('#t');
+  on('#nx',function(){G.g[qi]=t.value.trim();if(k===G.ord.length-1){G.ri=0;reveal()}else{G.i++;guessQ()}});
+  on('#pv',function(){G.g[qi]=t.value.trim();G.i--;guessQ()});
+}
+function reveal(){
+  var k=G.ri,qi=G.ord[k];
+  render(top()+'<div class="bar"><i style="width:'+(k/G.ord.length*100)+'%"></i></div><p class="mute">دلوقتي الحقيقة · '+(k+1)+' من '+G.ord.length+'</p>'+
+  '<div class="q" style="font-size:20px">'+esc(Q[qi].about(G.d.n,G.d.g,me.g))+'</div>'+
+  '<div class="pair"><small>إجابة '+esc(G.d.n)+'</small>'+esc(G.d.a[qi])+'</div>'+
+  '<div class="pair"><small>تخمينك</small>'+(G.g[qi]?esc(G.g[qi]):'<span class="mute">سيبته فاضي</span>')+'</div>'+
+  '<p class="mute">حاسس إنها قريبة؟</p>'.replace('حاسس',s('حاسس','حاسة'))+
+  '<button class="btn" data-m="1">قريبة ✓</button><button class="btn alt" data-m="0">مختلفة، نتكلم فيها</button>');
+  onAll('[data-m]',function(e){G.mk[qi]=e.getAttribute('data-m')==='1'?1:0;if(k===G.ord.length-1)finish();else{G.ri++;reveal()}});
+}
+function finish(){
+  enc({n:G.d.n,g:G.d.g,a:G.d.a,vn:me.name,vg:me.g,v:G.g,m:G.mk}).then(function(code){
+    var url=base()+'#/result='+code;
+    summary(G.d,{vn:me.name,vg:me.g,v:G.g,m:G.mk},url,true);
+  });
+}
+function summary(d,r,url,mine){
+  var near=[],talk=[];
+  d.a.forEach(function(x,i){if(!x)return;(r.m[i]===1?near:talk).push(i)});
+  function item(i){return '<div class="item"><div class="qq">'+esc(Q[i].about(d.n,d.g,r.vg))+'</div><div><b>'+esc(d.n)+':</b> '+esc(d.a[i])+'</div><div><b>'+esc(r.vn)+' '+s('خمّن','خمّنت',r.vg)+':</b> '+(r.v[i]?esc(r.v[i]):'<span class="mute">—</span>')+'</div></div>'}
+  render(top()+'<div class="hero">✨</div><h2 style="text-align:center">'+esc(r.vn)+' و'+esc(d.n)+'</h2>'+
+  (near.length?'<div class="sec g"><h3>🤝 حاجات قريبة من بعض</h3>'+near.map(item).join('')+'</div>':'')+
+  (talk.length?'<div class="sec t"><h3>💬 حاجات تستاهل قعدة كلام</h3><p class="mute">مش غلط ولا صح. دي أماكن تتعرفوا فيها على بعض أكتر. اسألوا بعض: ليه؟ وإزاي؟</p>'+talk.map(item).join('')+'</div>':'')+
+  (mine?'<button class="btn" id="sh">ابعت النتيجة ل'+esc(d.n)+'</button><button class="btn alt" id="cp">انسخ لينك النتيجة</button>':'')+
+  '<button class="btn alt" data-go="#/cards">كروت الكلام 🃏</button><button class="btn ghost" data-go="home">الرئيسية</button>');
+  wireGo();
+  if(mine){on('#sh',function(){share(url,'خلصت أخمّن! شوف إحنا قريبين فين')});on('#cp',function(){copy(url)})}
+}
+
+/* كود / لينك */
+function codeScreen(){
+  render(top('home')+'<h2>الصق اللينك أو الكود</h2><textarea id="c" placeholder="الصقه هنا"></textarea><button class="btn" id="go">افتح</button>');
+  wireGo();
+  on('#go',function(){
+    var v=app.querySelector('#c').value.trim();
+    var m=v.match(/#\/(guess|result|t|cmp)=(.+)$/);
+    if(m){location.hash='#/'+m[1]+'='+m[2].trim();return}
+    if(/^[zp][A-Za-z0-9_-]+$/.test(v)){location.hash='#/guess='+v;return}
+    toast('مش لاقي لينك صالح');
+  });
+}
+
+/* وضع ٢: الكروت */
+var D={cat:-1,list:[],i:0};
+function deck(){
+  var all=C.map(function(c,i){return i}).filter(function(i){return D.cat<0||C[i][0]===D.cat});
+  for(var j=all.length-1;j>0;j--){var k=Math.floor(Math.random()*(j+1));var t=all[j];all[j]=all[k];all[k]=t}
+  D.list=all;D.i=0;
+}
+function cards(id){
+  if(!D.list.length)deck();
+  if(typeof id==='number'){D.list=[id];D.i=0}
+  var idx=D.list[D.i],c=C[idx];
+  var needG=!me.g;
+  render(top('home')+
+  tabs('c')+(needG?'<p class="mute">بعض الكروت بتتغير حسب إنك بنت ولا ولد:</p><div class="seg"><button data-g="f">بنت</button><button data-g="m">ولد</button></div>':'')+
+  '<div class="chips"><button data-c="-1" class="'+(D.cat<0?'on':'')+'">الكل</button>'+CATS.map(function(n,i){return '<button data-c="'+i+'" class="'+(D.cat===i?'on':'')+'">'+n+'</button>'}).join('')+'</div>'+
+  '<div class="card"><div class="cat">'+CATS[c[0]]+'</div><div class="txt">'+esc(c[1](me.g||'m'))+'</div></div>'+
+  '<p class="mute" style="text-align:center">اتكلموا فيه الأول، وبعدين الكارت اللي بعده.</p>'+
+  '<button class="btn" id="nx">كارت تاني</button>'+
+  '<div class="row"><button class="btn alt" id="pv">السابق</button><button class="btn alt" id="sh">ابعته للتاني</button></div>');
+  wireGo();
+  onAll('[data-g]',function(e){me.g=e.getAttribute('data-g');ls.set('cg_g',me.g);cards()});
+  onAll('[data-c]',function(e){D.cat=parseInt(e.getAttribute('data-c'),10);deck();cards()});
+  on('#nx',function(){D.i=(D.i+1)%D.list.length;if(D.list.length===1){deck()}cards()});
+  on('#pv',function(){D.i=(D.i-1+D.list.length)%D.list.length;cards()});
+  on('#sh',function(){share(base()+'#/card='+idx,'كارت كلام ليك:')});
+}
+
+/* ---------- الاختبارات ---------- */
+var T={};
+T.ll={title:'لغات الحب',emoji:'💞',desc:'٢٠ سؤال، كل سؤال فيه اختيارين. اختار اللي يفرحك أكتر.',
+ keys:['كلام التقدير','وقت من غير مشتتات','الهدايا','المساعدة','القرب'],
+ mean:['تحس بالحب لما حد يقولك كلام حلو ويشكرك ويقدّرك.','تحس بالحب لما حد يدّيك وقته كله من غير موبايل ولا مقاطعة.','تحس بالحب لما حد يفتكرك بحاجة صغيرة، المهم إنه فكّر فيك.','تحس بالحب لما حد يشيل عنك حاجة أو يساعدك من غير ما تطلب.','تحس بالحب بالقرب: حضنة، إيد في إيد، قعدة جنب بعض.'],
+ tip:['رسالة تقدير قصيرة كل يوم، وكلمة شكر على حاجة صغيرة.','ساعة كل يوم من غير موبايل، وسمعه كويس لما يحكي.','حاجة بسيطة من غير مناسبة: ورقة، أكلة بتحبها، حاجة شافها فافتكرك.','تسألوا بعض "أساعدك في إيه؟" وتعملوا الحاجة من غير ما تتطلب.','حضنة لما تتقابلوا، وفي المكالمات: "أنا جنبك" بدل ما نقفل بسرعة.'],
+ q:'',
+ pairs:[
+ [[0,'حد يقولي كلام حلو عن حاجة عملتها'],[1,'حد يسيب كل حاجة ويقعد معايا ساعة']],
+ [[3,'حد يشيل عني حاجة تقيلة من اللي عليا'],[0,'حد يقولي إنه فخور بيا']],
+ [[1,'خروجة بيننا من غير موبايل خالص'],[2,'هدية صغيرة جاية من غير مناسبة']],
+ [[4,'حضنة طويلة لما نتقابل'],[3,'حد يخلّصلي حاجة كانت تعباني']],
+ [[2,'هدية اتختارت بعناية'],[0,'رسالة مكتوبة فيها بيحبني ليه']],
+ [[1,'نقعد نتكلم ساعة من غير مقاطعة'],[4,'نقعد قريب من بعض وإحنا ساكتين']],
+ [[3,'حد يعمل حاجة مفيدة من غير ما أطلب'],[2,'حد يجيبلي حاجة عشان افتكرني']],
+ [[0,'كلمة تشجيع قبل حاجة مهمة'],[4,'إيد في إيد وإحنا ماشيين']],
+ [[2,'أكلة بحبها تتجاب لي فجأة'],[1,'يوم كامل مع بعض من غير ارتباطات']],
+ [[4,'حضنة لما أبقى تعبان'],[0,'حد يشكرني بكلام على تعبي']],
+ [[1,'قعدة آخر اليوم نحكي فيها بتفاصيل'],[3,'حد يساعدني في حاجة متأخر عليها']],
+ [[2,'هدية بسيطة تفكرني بيه'],[4,'حضنة من غير سبب']],
+ [[3,'حد يرتبلي حاجة شاغلة بالي'],[0,'مدح قدام الناس']],
+ [[4,'نقعد جنب بعض وإحنا بنتفرج على حاجة'],[1,'نقعد وش في وش ونتكلم']],
+ [[0,'حد يقولي "كنت حلو/حلوة النهاردة"'],[2,'مفاجأة صغيرة على الباب']],
+ [[2,'هدية مكتوب عليها جملة حلوة'],[3,'حد يوصلني أو يجيبلي حاجة محتاجها']],
+ [[1,'حد يسمعني كويس من غير ما يرد بسرعة'],[3,'حد يقول "سيبها عليا"']],
+ [[0,'كلمة حلوة في وقت صعب'],[1,'حد يقعد جنبي في وقت صعب']],
+ [[4,'السلام بحضنة لما نتقابل'],[2,'حاجة بسيطة معمولة بإيد']],
+ [[3,'حد يشاركني في حاجة تقيلة عليا'],[4,'نقعد قريب من بعض ساعة']]
+ ]};
+T.ap={title:'إزاي بتعتذر',emoji:'🤲',desc:'٦ مواقف. اختار الأقرب لك لما أنت اللي بتعتذر.',
+ keys:['اعتذار مباشر بالكلام','إصلاح بالفعل','وقت وبعدين أجي بنفسي','الاعتراف بالمشاعر أول'],
+ mean:['بتعتذر بجملة واضحة: "أنا آسف، غلطت".','بتعتذر بإنك تصلّح اللي حصل بالفعل.','بتاخد وقت تهدى، وبعدين تيجي بنفسك تتكلم.','بتبدأ إنك تقول إنك فاهم إن اللي حصل ضايق الطرف التاني.'],
+ tip:['جملة اعتذار صريحة، من غير "بس" بعدها.','اعتذار الكلام لوحده مش كفاية، لازم يشوف الإصلاح.','قول "محتاج وقت وراجع" عشان الغياب ميتفهمش إهمال.','الأول: "فاهم إنك اتضايقت"، وبعدين باقي الكلام.'],
+ sc:[['قلت كلمة ضايقت حد قريب مني',['أقوله: "آسف على كلامي"','أحاول أصلح الجو بحاجة أعملها','أسيب شوية وقت وأرجع أتكلم معاه وش لوش','أقوله إني فاهم إنه اتضايق وإن ده حقه']],
+ ['نسيت معاد مهم بالنسبة له',['أقوله بوضوح إني غلطت وآسف','أعوّضه بحاجة فعلية في أقرب فرصة','أهدا وأجيله أحكيله إيه اللي حصل','أقوله إني عارف إن ده كان مهم ومزعل']],
+ ['اتأخرت عليه ومسألتش',['أعتذر بجملة مباشرة','أعمل حاجة تعوّض التأخير','أستنى لحد ما أبقى هادي وأكلمه شخصياً','أقوله إني حاسس بزعله وبحقه فيه']],
+ ['اتعصبت في الكلام',['أقول "آسف إني اتعصبت"','أصلّح بحاجة تهديه وتريّحه','أبعد شوية عشان ما أزودهاش وأرجع','أقوله إني شايف إن عصبيتي أثرت عليه']],
+ ['وعدت بحاجة ومعملتهاش',['أعترف وأقول آسف','أعملها فوراً وأوريه','أقوله هعمل إيه وأجي أتابع معاه','أقوله إني فاهم إن ده خلّاه يحس بخذلان']],
+ ['اتخانقنا والجو اتشحن',['أبدأ أنا بكلمة "آسف"','أعمل حاجة تكسر الجو وتصلّح','أسيب الموضوع يهدى وبعدين أفتحه','أبدأ بإني أقول إني فاهم إحساسه']]
+ ]};
+T.ca={title:'إيه اللي بيهديك لما تزعل',emoji:'🌙',desc:'٦ مواقف. اختار اللي فعلاً بيهديك.',
+ keys:['كلام يطمّن','حد يقعد جنبي من غير حل','وقت لوحدي','حاجة عملية تتعمل'],
+ mean:['بتهدى لما حد يتكلم معاك ويطمنك.','بتهدى لما حد يقعد جنبك من غير ما يحاول يحل أي حاجة.','بتهدى لما تاخد وقت لوحدك الأول.','بتهدى لما حد يعمل حاجة عملية تحل جزء من المشكلة.'],
+ tip:['جمل بسيطة مطمّنة: "أنا معاك"، "هنعدّيها".','القعدة الصامتة أحياناً أحسن من أي نصيحة.','ما تاخدوش الابتعاد شخصي. اتفقوا على كلمة مثل "محتاج ساعة" وبعدها يرجع.','اسألوا: "أعمل إيه عشان يخف الضغط؟" وبعدين نفّذوا.'],
+ sc:[['زعلان من حاجة حصلت في يومي',['أحب حد يكلمني ويطمنّي','أحب حد يقعد جنبي من غير ما يسأل كتير','أحب أبقى لوحدي شوية','أحب حد يعمل حاجة تخفف الحمل عليا']],
+ ['زعلان من حد قريب مني',['أحب أسمع كلام يهديني','أحب الاقتراب من غير حلول','أحب أبعد شوية وأفكر','أحب حد يساعدني أحل الموقف بالفعل']],
+ ['قلقان من حاجة جاية',['أحب حد يقولي "هتعدّي"','أحب حد يفضل جنبي','أحب أقعد مع نفسي','أحب نعمل خطة نمشي عليها']],
+ ['تعبان ومضايق',['كلمة حلوة تفرق معايا','قعدة هادية جنب حد بحبه','أوضة هادية لوحدي','حد يجيبلي حاجة أحتاجها أو يخلص حاجة']],
+ ['حصلت حاجة محرجة',['أحب حد يخفف عني بالكلام','أحب حد يقعد جنبي ومايعلقش','أحب أبعد عن الكل شوية','أحب حد يساعدني أصلحها']],
+ ['يوم تقيل نفسياً',['أحب أفضفض وحد يسمعني ويطمني','أحب نبقى في مكان واحد من غير كلام','أحب أخد وقتي وأرجع','أحب حد يساعدني في حاجة صغيرة تريحني']]
+ ]};
+function fx(x){if(me.g!=='f')return x;return x.replace(/(^|[\s"،])(زعلان|تعبان|قلقان|مضايق|آسف|عارف|فاهم|حاسس|هادي|متأخر)(?=$|[\s"،.؟:])/g,function(_,a,w){return a+w+'ة'}).replace('متأخرة عليها','متأخرة عليها')}
+var TORD=['ll','ap','ca'];
+function rankOf(sc){return sc.map(function(v,i){return i}).sort(function(a,b){return sc[b]-sc[a]||a-b})}
+function ordn(i){return ['الأولى','التانية','التالتة','الرابعة','الخامسة'][i]}
+function tcFrom(tid,set){var t=T[tid];var sc=t.keys.map(function(){return 0});(set||[]).forEach(function(i){sc[i]++});return sc}
+function testHome(){
+  render(top()+tabs('t')+'<h1>اختباراتنا</h1><p class="mute">كل واحد فيكم يعمل الاختبار على موبايله، وبعدين تشوفوا الفرق بينكم وإزاي تتعاملوا معاه. مفيش نتيجة صح ولا غلط.</p>'+
+  TORD.map(function(id){return '<button class="tile" data-go="#/test='+id+'"><b>'+T[id].emoji+' '+T[id].title+'</b><span>'+T[id].desc+'</span></button>'}).join('')+
+  '<button class="tile" data-go="#/code"><b>📩 جالك لينك من الطرف التاني؟</b><span>الصقه هنا.</span></button>'+
+  '<p class="note">مفيش حاجة بتتحفظ على أي سيرفر. النتيجة بتتنقل جوه اللينك.</p>');
+  wireGo();
+}
+function tabs(a){return '<div class="chips"><button data-go="home" class="'+(a==='t'?'on':'')+'">الاختبارات</button><button data-go="#/cards" class="'+(a==='c'?'on':'')+'">كروت الكلام</button><button data-go="#/mine" class="'+(a==='m'?'on':'')+'">قد إيه تعرفني</button></div>'}
+var TS={id:'',i:0,pick:[],partner:null};
+function testStart(id,partner){
+  TS={id:id,i:0,pick:[],partner:partner||null};var t=T[id];
+  render(top('home')+'<div class="hero">'+t.emoji+'</div><h2 style="text-align:center">'+t.title+'</h2>'+
+  (partner?'<p class="mute" style="text-align:center">'+esc(partner.n)+' عمل'+s('','ت',partner.g)+' الاختبار ده. دورك دلوقتي، وبعدها تشوفوا الفرق.</p>':'<p class="mute" style="text-align:center">'+t.desc+' مفيش إجابة غلط.</p>')+whoBlock()+'<button class="btn" id="go">يلا</button>');
+  wireGo();wireWho();on('#go',function(){if(!readWho())return;testQ()});
+}
+function testQ(){
+  var t=TS,d=T[t.id],i=t.i,n=t.id==='ll'?d.pairs.length:d.sc.length;
+  var opts;
+  if(t.id==='ll'){opts=d.pairs[i].slice();if(i%2)opts.reverse();opts=opts.map(function(o){return {k:o[0],x:o[1]}})}
+  else{var e=d.sc[i][1];opts=e.map(function(x,k){return {k:k,x:x}});var r=i%4;opts=opts.slice(r).concat(opts.slice(0,r))}
+  render(top()+'<div class="bar"><i style="width:'+(i/n*100)+'%"></i></div><p class="mute">'+(i+1)+' من '+n+'</p>'+
+  '<div class="q">'+(t.id==='ll'?'أنهي أقرب ليك؟':esc(fx(d.sc[i][0]))+'<br><span class="mute">اختار الأقرب ليك:</span>')+'</div>'+
+  opts.map(function(o){return '<button class="tile" data-k="'+o.k+'" style="margin:8px 0"><b style="font-size:18px;margin:0">'+esc(fx(o.x))+'</b></button>'}).join(''));
+  onAll('[data-k]',function(e){t.pick[i]=parseInt(e.getAttribute('data-k'),10);if(i===n-1)testDone();else{t.i++;testQ()}});
+}
+function rankHTML(id,sc,who){
+  var d=T[id],r=rankOf(sc);
+  return '<div class="sec"><h3>'+esc(who)+'</h3>'+r.map(function(k,p){return '<div class="item"><b>'+(p+1)+'. '+d.keys[k]+'</b>'+(p>0&&sc[r[p-1]]===sc[k]?' <span class="mute">(قريبة جداً من اللي فوقها)</span>':'')+'<div class="mute">'+d.mean[k]+'</div></div>'}).join('')+'</div>';
+}
+function testDone(){
+  var t=TS,sc=tcFrom(t.id,t.pick),d=T[t.id];
+  var mineObj={n:me.name,g:me.g,s:sc};
+  if(t.partner){
+    enc({t:t.id,a:t.partner,b:mineObj}).then(function(code){
+      var url=base()+'#/cmp='+code;compareView(t.id,t.partner,mineObj,url,true);
+    });return;
+  }
+  enc({t:t.id,n:me.name,g:me.g,s:sc}).then(function(code){
+    var url=base()+'#/t='+code;var r=rankOf(sc);
+    render(top()+'<div class="hero">'+d.emoji+'</div><h2 style="text-align:center">نتيجتك في '+d.title+'</h2>'+
+    '<p class="mute" style="text-align:center">دي مش درجة. دي حاجات بتفرق معاك أكتر من غيرها.</p>'+rankHTML(t.id,sc,me.name)+
+    '<div class="sec g"><h3>ابعت اللينك للطرف التاني</h3><p class="mute">يعمل الاختبار على موبايله، وبعدها تظهر لكم المقارنة.</p></div>'+
+    '<button class="btn" id="sh">ابعت اللينك</button><button class="btn alt" id="cp">انسخ اللينك</button>'+
+    '<textarea class="link" readonly id="lk">'+esc(url)+'</textarea>'+
+    '<button class="btn ghost" data-go="#/code">وصلني رد؟ افتحه من هنا</button><button class="btn ghost" data-go="home">اختبار تاني</button>');
+    wireGo();on('#sh',function(){share(url,'عملت اختبار '+d.title+'. دورك تعمله وبعدها نقارن')});on('#cp',function(){copy(url)});
+    app.querySelector('#lk').addEventListener('focus',function(e){e.target.select()});
+  });
+}
+function compareView(id,a,b,url,mine){
+  var d=T[id],ra=rankOf(a.s),rb=rankOf(b.s),lines=[];
+  function nm(x){return esc(x.n)}
+  if(ra[0]===rb[0])lines.push('<div class="item">الاتنين أكتر حاجة بتفرق معاهم <b>'+d.keys[ra[0]]+'</b>. ده حلو، لأن اللي بتقدّموه لبعض هو بالظبط اللي محتاجينه. عملياً: '+d.tip[ra[0]]+'</div>');
+  else{
+    lines.push('<div class="item">بالنسبة ل'+nm(a)+' الأهم <b>'+d.keys[ra[0]]+'</b>، وبالنسبة ل'+nm(b)+' الأهم <b>'+d.keys[rb[0]]+'</b>. ده مش مشكلة، بس معناه إن اللي بتعمله لنفسك مش دايماً اللي التاني بيحتاجه.</div>');
+    lines.push('<div class="item">عملياً ل'+nm(b)+' عشان يوصل ل'+nm(a)+': '+d.tip[ra[0]]+'</div>');
+    lines.push('<div class="item">وعملياً ل'+nm(a)+' عشان توصل ل'+nm(b)+': '+d.tip[rb[0]]+'</div>');
+  }
+  var gap=0,gk=-1;a.s.forEach(function(v,k){var df=Math.abs(rankOf(a.s).indexOf(k)-rankOf(b.s).indexOf(k));if(df>gap){gap=df;gk=k}});
+  if(gk>=0&&gap>=2&&gk!==ra[0]&&gk!==rb[0])lines.push('<div class="item">أكبر فرق في الترتيب بينكم في <b>'+d.keys[gk]+'</b>: عند '+nm(a)+' هي رقم '+(ra.indexOf(gk)+1)+' وعند '+nm(b)+' رقم '+(rb.indexOf(gk)+1)+'. اسألوا بعض إيه معناها لكل واحد فيكم.</div>');
+  render(top()+'<div class="hero">'+d.emoji+'</div><h2 style="text-align:center">'+d.title+': '+nm(a)+' و'+nm(b)+'</h2>'+
+  '<div class="sec g"><h3>إزاي بتقدروا تتعاملوا مع الفرق</h3>'+lines.join('')+'</div>'+
+  rankHTML(id,a.s,a.n)+rankHTML(id,b.s,b.n)+
+  (mine?'<button class="btn" id="sh">ابعت المقارنة ل'+nm(a)+'</button><button class="btn alt" id="cp">انسخ لينك المقارنة</button><textarea class="link" readonly id="lk">'+esc(url)+'</textarea>':'')+
+  '<button class="btn alt" data-go="home">اختبار تاني</button>');
+  wireGo();
+  if(mine){on('#sh',function(){share(url,'خلصت الاختبار. دي المقارنة بينا')});on('#cp',function(){copy(url)})}
+}
+
+/* موجه */
+function route(){
+  var h=location.hash||'';var m;
+  if(m=h.match(/^#\/test=(\w+)/)){if(T[m[1]])return testStart(m[1])}
+  if(m=h.match(/^#\/t=(.+)$/))return dec(m[1]).then(function(d){testStart(d.t,{n:d.n,g:d.g,s:d.s})},function(){toast('اللينك ناقص أو مقطوع');home()});
+  if(m=h.match(/^#\/cmp=(.+)$/))return dec(m[1]).then(function(d){compareView(d.t,d.a,d.b,'',false)},function(){toast('اللينك ناقص أو مقطوع');home()});
+  if(h.indexOf('#/mine')===0)return mineStart();
+  if(h.indexOf('#/cards')===0)return cards();
+  if(h.indexOf('#/code')===0)return codeScreen();
+  if(m=h.match(/^#\/card=(\d+)/)){var n=parseInt(m[1],10);if(C[n]){D.cat=-1;D.list=[];return cards(n)}}
+  if(m=h.match(/^#\/guess=(.+)$/))return dec(m[1]).then(guessIntro,function(){toast('اللينك ناقص أو مقطوع');home()});
+  if(m=h.match(/^#\/result=(.+)$/))return dec(m[1]).then(function(d){summary(d,{vn:d.vn,vg:d.vg,v:d.v,m:d.m},'',false)},function(){toast('اللينك ناقص أو مقطوع');home()});
+  home();
+}
+window.addEventListener('hashchange',route);
+route();
+})();
+</script>
+</body>
+</html>
