@@ -184,7 +184,7 @@ function whoBlock(){
 function wireWho(){
   onAll('[data-g]',function(e){me.g=e.getAttribute('data-g');[].forEach.call(app.querySelectorAll('[data-g]'),function(b){b.classList.toggle('on',b===e)})});
 }
-function readWho(){var n=(app.querySelector('#nm').value||'').trim();if(!n||!me.g){toast('اكتب اسمك واختار');return false}me.name=n;ls.set('cg_name',n);ls.set('cg_g',me.g);return true}
+function readWho(){var n=(app.querySelector('#nm').value||'').trim();if(!n||!me.g){toast('اكتب اسمك واختار');return false}me.name=n;ls.set('cg_name',n);ls.set('cg_g',me.g);if(typeof LV!=='undefined'&&LV.conn&&LV.conn.open)try{LV.conn.send({k:'hello',n:me.name,g:me.g})}catch(e){}return true}
 
 function home(){testHome()}
 
@@ -367,7 +367,7 @@ T.ca={title:'إيه اللي بيهديك لما تزعل',emoji:'🌙',desc:'٦
  ['حصلت حاجة محرجة',['أحب حد يخفف عني بالكلام','أحب حد يقعد جنبي ومايعلقش','أحب أبعد عن الكل شوية','أحب حد يساعدني أصلحها']],
  ['يوم تقيل نفسياً',['أحب أفضفض وحد يسمعني ويطمني','أحب نبقى في مكان واحد من غير كلام','أحب أخد وقتي وأرجع','أحب حد يساعدني في حاجة صغيرة تريحني']]
  ]};
-function fx(x){if(me.g!=='f')return x;return x.replace(/(^|[\s"،])(زعلان|تعبان|قلقان|مضايق|آسف|عارف|فاهم|حاسس|هادي|متأخر)(?=$|[\s"،.؟:])/g,function(_,a,w){return a+w+'ة'}).replace('متأخرة عليها','متأخرة عليها')}
+function fx(x){if(me.g!=='f')return x;return x.replace(/(^|[\s"،])(زعلان|تعبان|قلقان|مضايق|آسف|عارف|فاهم|حاسس|هادي|متأخر|محتاج|فخور|مقدّر)(?=$|[\s"،.؟:])/g,function(_,a,w){return a+w+'ة'}).replace('متأخرة عليها','متأخرة عليها')}
 var TORD=['ll','ap','ca'];
 function rankOf(sc){return sc.map(function(v,i){return i}).sort(function(a,b){return sc[b]-sc[a]||a-b})}
 function ordn(i){return ['الأولى','التانية','التالتة','الرابعة','الخامسة'][i]}
@@ -375,6 +375,7 @@ function tcFrom(tid,set){var t=T[tid];var sc=t.keys.map(function(){return 0});(s
 function testHome(){
   render(top()+tabs('t')+'<h1>اختباراتنا</h1><p class="mute">كل واحد فيكم يعمل الاختبار على موبايله، وبعدين تشوفوا الفرق بينكم وإزاي تتعاملوا معاه. مفيش نتيجة صح ولا غلط.</p>'+
   TORD.map(function(id){return '<button class="tile" data-go="#/test='+id+'"><b>'+T[id].emoji+' '+T[id].title+'</b><span>'+T[id].desc+'</span></button>'}).join('')+
+  '<button class="tile" data-go="#/live"><b>📡 مباشر مع بعض (تجريبي)</b><span>كود غرفة والاتنين يعملوا الاختبار سوا. لو ماشتغلش، اللينك دايماً موجود.</span></button>'+
   '<button class="tile" data-go="#/code"><b>📩 جالك لينك من الطرف التاني؟</b><span>الصقه هنا.</span></button>'+
   '<p class="note">مفيش حاجة بتتحفظ على أي سيرفر. النتيجة بتتنقل جوه اللينك.</p>');
   wireGo();
@@ -388,12 +389,12 @@ function testStart(id,partner){
   wireGo();wireWho();on('#go',function(){if(!readWho())return;testQ()});
 }
 function testQ(){
-  var t=TS,d=T[t.id],i=t.i,n=t.id==='ll'?d.pairs.length:d.sc.length;
+  var t=TS,d=T[t.id],i=t.i;livePing(i+1,d.pairs?d.pairs.length:d.sc.length);var _u=0,n=d.pairs?d.pairs.length:d.sc.length;
   var opts;
-  if(t.id==='ll'){opts=d.pairs[i].slice();if(i%2)opts.reverse();opts=opts.map(function(o){return {k:o[0],x:o[1]}})}
+  if(d.pairs){opts=d.pairs[i].slice();if(i%2)opts.reverse();opts=opts.map(function(o){return {k:o[0],x:o[1]}})}
   else{var e=d.sc[i][1];opts=e.map(function(x,k){return {k:k,x:x}});var r=i%4;opts=opts.slice(r).concat(opts.slice(0,r))}
   render(top()+'<div class="bar"><i style="width:'+(i/n*100)+'%"></i></div><p class="mute">'+(i+1)+' من '+n+'</p>'+
-  '<div class="q">'+(t.id==='ll'?'أنهي أقرب ليك؟':esc(fx(d.sc[i][0]))+'<br><span class="mute">اختار الأقرب ليك:</span>')+'</div>'+
+  '<div class="q">'+(d.pairs?'أنهي أقرب ليك؟':esc(fx(d.sc[i][0]))+'<br><span class="mute">اختار الأقرب ليك:</span>')+'</div>'+
   opts.map(function(o){return '<button class="tile" data-k="'+o.k+'" style="margin:8px 0"><b style="font-size:18px;margin:0">'+esc(fx(o.x))+'</b></button>'}).join(''));
   onAll('[data-k]',function(e){t.pick[i]=parseInt(e.getAttribute('data-k'),10);if(i===n-1)testDone();else{t.i++;testQ()}});
 }
@@ -404,6 +405,7 @@ function rankHTML(id,sc,who){
 function testDone(){
   var t=TS,sc=tcFrom(t.id,t.pick),d=T[t.id];
   var mineObj={n:me.name,g:me.g,s:sc};
+  if(LV.on){liveFinish(mineObj);return}
   if(t.partner){
     enc({t:t.id,a:t.partner,b:mineObj}).then(function(code){
       var url=base()+'#/cmp='+code;compareView(t.id,t.partner,mineObj,url,true);
@@ -421,6 +423,7 @@ function testDone(){
     app.querySelector('#lk').addEventListener('focus',function(e){e.target.select()});
   });
 }
+function testLinkOnly(id,r){TS={id:id,i:0,pick:[],partner:null};var d=T[id];enc({t:id,n:r.n,g:r.g,s:r.s}).then(function(code){var url=base()+'#/t='+code;render(top()+'<div class="hero">'+d.emoji+'</div><h2 style="text-align:center">لينك '+d.title+'</h2>'+rankHTML(id,r.s,r.n)+'<button class="btn" id="sh">ابعت اللينك</button><button class="btn alt" id="cp">انسخ اللينك</button><textarea class="link" readonly id="lk">'+esc(url)+'</textarea>');on('#sh',function(){share(url,'عملت اختبار '+d.title)});on('#cp',function(){copy(url)})})}
 function compareView(id,a,b,url,mine){
   var d=T[id],ra=rankOf(a.s),rb=rankOf(b.s),lines=[];
   function nm(x){return esc(x.n)}
@@ -441,12 +444,258 @@ function compareView(id,a,b,url,mine){
   if(mine){on('#sh',function(){share(url,'خلصت الاختبار. دي المقارنة بينا')});on('#cp',function(){copy(url)})}
 }
 
+T.gv={title:'بتعبّر عن حبك إزاي',emoji:'🎁',desc:'٢٠ سؤال، كل سؤال فيه اختيارين. اختار اللي بتعمله أنت فعلاً.',
+ keys:['كلام التقدير','وقت من غير مشتتات','الهدايا','المساعدة','القرب'],
+ mean:['بتعبّر عن حبك بالكلام الحلو والتقدير والتشجيع.','بتعبّر عن حبك بإنك تدّي وقتك وتسمع من غير مشتتات.','بتعبّر عن حبك بحاجة صغيرة تفكّر فيها وتجيبها.','بتعبّر عن حبك بإنك تساعد وتنجز حاجة لشريكك.','بتعبّر عن حبك بالقرب: حضنة وقعدة جنب بعض.'],
+ tip:['ياخد باله من الكلام الحلو ويعتبره علامة حب حقيقية، حتى لو كان بسيط.','يلاحظ الوقت اللي بيتدّيه ويقدّره، حتى لو بدون كلام كتير.','يشوف الحاجة الصغيرة كرسالة "فكرت فيك"، مش مجرد حاجة.','يعتبر المساعدة العملية دي طريقة حب، مش واجب.','يقدّر القرب والحضنة كلغة حب أصلية.'],
+ pairs:[
+ [[0,'أقول كلام حلو وأمدح بصراحة'],[1,'أقعد مع شريكي من غير موبايل']],
+ [[1,'أخرج مع شريكي خروجة من غير أي حد'],[0,'أكتب رسالة أقول فيها إني مقدّر']],
+ [[2,'أجيب حاجة صغيرة من غير مناسبة'],[0,'أقول لشريكي إني فخور بيه']],
+ [[0,'أشجّع قبل أي حاجة مهمة'],[2,'أفاجئ بهدية بسيطة']],
+ [[0,'أشكر على أي حاجة بتتعمل'],[3,'أساعد من غير ما حد يطلب']],
+ [[3,'أخلّص حاجة كانت متأخرة'],[0,'أمدح مجهود شريكي قدام الناس']],
+ [[0,'أقول كلام يطمّن'],[4,'أحضن لما نتقابل']],
+ [[4,'أقعد قريب من شريكي'],[0,'أبعت جملة حلوة في وسط اليوم']],
+ [[1,'أخصص ساعة كل يوم لشريكي'],[2,'أجيب حاجة صغيرة تفكّره بيا']],
+ [[2,'أختار هدية بعناية'],[1,'أخلي الخروجة كلها حسب ذوق شريكي']],
+ [[1,'أسمع من غير ما أقاطع'],[3,'أشيل عن شريكي حاجة تقيلة']],
+ [[3,'أرتّب حاجة قبل ما حد يحتاجها'],[1,'أقفل كل حاجة وأتفرغ لشريكي']],
+ [[1,'أقضي وقت طويل مع شريكي'],[4,'أقعد جنبه ونسكت سوا']],
+ [[4,'أسلّم بحضنة لما نتقابل'],[1,'أتكلم ساعة من غير مقاطعة']],
+ [[2,'أفاجئ بحاجة بيحبها'],[3,'أنجز حاجة مهمة بدل شريكي']],
+ [[3,'أساعد في شغل البيت'],[2,'أجيب أكلة بيحبها']],
+ [[2,'أختار هدية فيها ذكرى'],[4,'أقعد جنب شريكي وإحنا بنتفرج على حاجة']],
+ [[4,'أحضن من غير سبب'],[2,'أجيب حاجة صغيرة معمولة بإيد']],
+ [[3,'أنجز حاجة تريّح شريكي'],[4,'أقعد قريب وأسيب كل حاجة']],
+ [[4,'أمسك إيد شريكي وإحنا ماشيين'],[3,'أساعده في حاجة محتاجها']]
+ ]};
+T.dm={title:'إزاي بتاخد القرار',emoji:'🧭',desc:'١٢ سؤال، كل سؤال فيه اختيارين. اختار الأقرب ليك.',
+ keys:['قرار سريع بإحساسي','أفكر لوحدي وأقارن','أسأل ناس أثق فيهم','أقرر مع شريكي سوا'],
+ mean:['بتحب تحسم بسرعة وبتثق في إحساسك.','بتحب تفكر في هدوء لوحدك وتقارن قبل ما تقرر.','بتحب تسمع رأي ناس قريبة منك قبل ما تقرر.','بتحب القرار يتاخد مع شريكك خطوة بخطوة.'],
+ tip:['يدوّه وقت قصير ويثق إنه مش متسرع، ويقول "هرجع أحكيلك بعدين" لو في حاجة تخص التاني.','يدوّه وقت يفكر من غير ضغط، ويتفقوا على ميعاد للرد.','يتفقوا مين الناس اللي بيتسألوا وإيه اللي يتحكي وإيه اللي يفضل بينكم.','يسألوا بعض بدري، وحتى القرارات الصغيرة تتحكي قبل ما تتنفذ.'],
+ pairs:[
+ [[0,'أحسم القرار الصغير في دقيقة'],[1,'أسيب القرار يوم وأفكر فيه']],
+ [[1,'أعمل قايمة مميزات وعيوب'],[0,'أمشي ورا إحساسي']],
+ [[0,'أقرر بسرعة وأقول للناس بعدين'],[2,'آخد رأي حد قريب قبل أي قرار']],
+ [[2,'أسأل أهلي أو صحابي الأول'],[0,'أحسم لوحدي وأتحمل']],
+ [[0,'أحسم لوحدي في حاجة تخصني'],[3,'أقعد مع شريكي ونقرر سوا حتى في الصغير']],
+ [[3,'أستنى لحد ما نتكلم الاتنين'],[0,'أقرر وأبلّغ']],
+ [[1,'أبحث وأقرأ لوحدي'],[2,'أسأل اللي جرّب قبلي']],
+ [[2,'أحكي لحد وأسمع رأيه'],[1,'أفكر في هدوء']],
+ [[1,'أفكر لوحدي لحد ما أوصل'],[3,'نفكر بصوت عالي مع بعض']],
+ [[3,'أشارك شريكي من أول الفكرة'],[1,'أرتّب أفكاري الأول']],
+ [[2,'أسأل حد أكبر مني'],[3,'أسأل شريكي الأول']],
+ [[3,'نقرر بينا ونبلّغ العيلة'],[2,'أعرض الموضوع على العيلة']]
+ ]};
+T.wr={title:'إيه اللي بيشغلك قبل الجواز',emoji:'🌿',desc:'٢٠ سؤال، كل سؤال فيه اختيارين. اختار اللي بيشغل بالك أكتر.',
+ keys:['الفلوس والمصاريف','العيلتين','البيت واليوم العادي','الوقت والمساحة الشخصية','الشغل والمستقبل'],
+ mean:['بيشغلك أكتر: الميزانية والتوفير والمصاريف.','بيشغلك أكتر: العلاقة مع أهل بعض والزيارات والحدود.','بيشغلك أكتر: شكل البيت وتقسيم الشغل واليوم العادي.','بيشغلك أكتر: وقتك لنفسك وأصحابك وهواياتك.','بيشغلك أكتر: الشغل والسفر والخطط الجاية.'],
+ tip:['يتكلموا في الفلوس بأرقام بسيطة قبل الجواز، وميتفرضش إن التاني عارف.','يتفقوا على إيقاع الزيارات والحدود بدري، بنبرة هادية وبدون اتهام.','يكتبوا شكل اليوم العادي اللي كل واحد متخيله ويقارنوا.','يتفقوا إن الوقت لوحده مش معناه ابتعاد، ويقولوا "محتاج ساعة" بوضوح.','يحكوا خططهم لسنة وخمس سنين، ويشوفوا نقط الالتقاء.'],
+ pairs:[
+ [[0,'أفكر: هنصرف إزاي وهنوفّر إزاي'],[1,'أفكر: علاقتنا بأهل بعض']],
+ [[1,'تقسيم الوقت بين العيلتين'],[0,'الفلوس والتزاماتها']],
+ [[0,'ميزانية الشهر'],[2,'مين يعمل إيه في البيت']],
+ [[2,'شكل يوم عادي بينا'],[0,'تكاليف تجهيز البيت']],
+ [[0,'الحسابات والمصاريف'],[3,'هل هيبقى عندي وقت لنفسي']],
+ [[3,'حرية أقعد لوحدي شوية'],[0,'الفلوس']],
+ [[0,'المصاريف اليومية'],[4,'الشغل وإيه اللي جاي']],
+ [[4,'إني أكمّل في شغلي أو دراستي'],[0,'التوفير للمستقبل']],
+ [[1,'علاقتي بأهل شريكي'],[2,'تقسيم شغل البيت']],
+ [[2,'ترتيب البيت وعاداته'],[1,'الزيارات والعزايم']],
+ [[1,'إرضاء العيلتين'],[3,'وقتي لنفسي']],
+ [[3,'أحافظ على هواياتي وأصحابي'],[1,'حدود بيني وبين أهل شريكي']],
+ [[1,'رأي العيلة في قراراتنا'],[4,'قرارات الشغل والسفر']],
+ [[4,'خطتنا للسنين الجاية'],[1,'المناسبات العائلية']],
+ [[2,'نظام البيت والنضافة'],[3,'وقت أقعد فيه لوحدي']],
+ [[3,'خصوصيتي'],[2,'اللي يتعمل كل يوم في البيت']],
+ [[2,'مين يطبخ ويرتّب'],[4,'الشغل والسفر']],
+ [[4,'طموحاتي'],[2,'روتين البيت']],
+ [[3,'وقت لنفسي'],[4,'مستقبل شغلي']],
+ [[4,'فرص الشغل والسفر'],[3,'أصحابي وهواياتي']]
+ ]};
+TORD=['ll','gv','ap','ca','dm','wr'];
+
+/* ---------- الاتفاقات ---------- */
+var AC=[
+['الفلوس','الفلوس بتبان في أبسط يوم عادي، ولما كل واحد يفترض حاجة مختلفة بتحصل خناقة من غير ما حد يقصد.'],
+['العيلتين','كل واحد اتربّى على شكل علاقة بأهله، فتوقعاته عن الزيارات والحدود ممكن تختلف.'],
+['البيت','كل واحد شايف النضافة والترتيب بمقياس بيت أهله.'],
+['الشغل والسفر','الخطط الكبيرة بتأثر في بعضها، وساعات واحد بيفترض إن التاني عارف.'],
+['الوقت','محتاج وقت لوحدك مش معناه إنك مش بتحب. بس لو محدش قال، بيتفهم غلط.'],
+['وقت الخلاف','كل واحد اتعلم طريقته مع الزعل بدري. لو اتفقتم عليها قبل الخلاف، الخلاف بيبقى أسهل.']
+];
+var AI=[
+[0,'مين بيدفع إيه في البيت (الإيجار، الأكل، الفواتير)','كل واحد يقول تصوره لتقسيم المصاريف بأرقام تقريبية.'],
+[0,'إزاي بنتعامل مع الفلوس: ميزانية مشتركة ولا كل واحد لوحده','اسألوا بعض: إيه اللي يخلّيك مرتاح في موضوع الفلوس؟'],
+[0,'التوفير والمصاريف الكبيرة (عربية، سفر، أجهزة)','اكتبوا أول ٣ حاجات كبيرة نفسكم فيها وبترتيب الأولوية.'],
+[0,'هل بنعرف مرتب بعض وأي التزامات على كل واحد','احكوا اللي لازم التاني يعرفه عشان مفيش مفاجآت.'],
+[1,'كام مرة بنزور أهل كل واحد في الأسبوع أو الشهر','اتفقوا على إيقاع تقريبي، ونراجعه بعد أول شهرين.'],
+[1,'العزايم والمناسبات العائلية: نروح فين ونقعد قد إيه','كل واحد يحكي إيه المناسبة اللي مهمة عنده أكتر.'],
+[1,'رأي الأهل في قراراتنا الصغيرة والكبيرة','حددوا إيه اللي بيتحكي للأهل وإيه اللي يفضل بينكم.'],
+[1,'مساعدة كل واحد لأهله (بوقت أو بفلوس)','اسألوا بعض: إيه اللي بتتوقع تعمله لأهلك، وإيه اللي بتتوقعه مني؟'],
+[2,'هنسكن فين (المدينة والقرب من مين)','كل واحد يحكي إيه اللي مهم عنده في المكان: قرب، هدوء، مواصلات.'],
+[2,'شكل البيت: الترتيب والضيوف','اتكلموا عن عدد الضيوف ومواعيدهم وإيه اللي يريّحكم.'],
+[2,'تقسيم شغل البيت','اكتبوا الشغلانات وقسّموها على أساس مين بيحب إيه، مش مين المفروض.'],
+[2,'الأكل: مين بيطبخ وإزاي بنتصرف في الأيام الزحمة','اتفقوا على خطة للأيام الصعبة: أكل جاهز، أو بالدور.'],
+[3,'شغل كل واحد وساعاته وتأثيره على البيت','احكوا عن أسبوع عادي لكل واحد، وشوفوا فين بيتقابل.'],
+[3,'السفر: كام مرة وفين وبنصرف عليه إزاي','كل واحد يختار مكان نفسه فيه، وشوفوا إزاي نوصل لحاجة وسط.'],
+[3,'لو جت فرصة شغل في مكان تاني','احكوا من دلوقتي: إيه اللي ممكن نفكر فيه وإيه اللي صعب؟'],
+[3,'الدراسة أو الكورسات اللي كل واحد عايز يكمّلها','اسألوا: إيه اللي ممكن نعمله عشان نسند بعض في ده؟'],
+[4,'الوقت اللي كل واحد محتاجه لوحده في اليوم','اتفقوا على جملة بسيطة زي "محتاج ساعة" ومعناها إيه.'],
+[4,'الأصحاب والخروج مع الأصحاب','احكوا عن الخروجات اللي بتفرق معاكم وعن اللي ممكن تعدّوا عليه.'],
+[4,'الموبايل والسوشيال وقت ما نبقى مع بعض','جرّبوا ساعة في اليوم من غير موبايل واتكلموا في الإحساس.'],
+[4,'الإجازات: سوا ولا ممكن كل واحد لوحده أحياناً','حددوا إيه اللي لازم يبقى سوا وإيه اللي يتحمل اختلاف.'],
+[5,'لما نختلف: نتكلم على طول ولا نهدى الأول','اتفقوا على إشارة تهدية، وميعاد يرجعوا فيه للموضوع.'],
+[5,'لو واحد زعل: إزاي التاني يعرف ويتصرف','قولوا لبعض إيه اللي بيريّحكم وقت الزعل. وده معاه اختبار "إيه اللي بيهديك".'],
+[5,'نحكي مشاكلنا لحد تاني ولا تفضل بينا','حددوا مين ممكن نستشيره وإيه اللي يفضل بيننا.'],
+[5,'مين بيبدأ يصالح بعد الخلاف','احكوا إيه اللي بيخلّيكم تقدروا تبدأوا، وإيه اللي بيصعّبها.']
+];
+var AG={i:0,m:[],partner:null};
+function agreeHome(){agreeIntro(null)}
+function agreeIntro(partner){
+  AG={i:0,m:[],partner:partner};
+  render(top()+tabs('a')+'<div class="hero">🤝</div><h2 style="text-align:center">اتفاقاتنا</h2>'+
+  (partner?'<p class="mute" style="text-align:center">'+esc(partner.n)+' علّم'+s('','ت',partner.g)+' على الحاجات دي. علّم'+s('','ي')+' إنت كمان، وبعدين تشوفوا فين محتاجين تتكلموا.</p>':'<p class="mute" style="text-align:center">'+AI.length+' حاجة عادية بيتفق عليها اتنين قبل الجواز. قدام كل واحدة علّم: «متفقين» لو حاسس إنكم متفقين أو مش فارقة، أو «محتاج نتكلم» لو في حاجة محتاجة كلام. مفيش إجابة صح.</p>')+
+  whoBlock()+'<button class="btn" id="go">يلا</button>');
+  wireGo();wireWho();on('#go',function(){if(!readWho())return;agreeQ()});
+}
+function agreeQ(){
+  var i=AG.i,it=AI[i];livePing(i+1,AI.length);
+  render(top()+'<div class="bar"><i style="width:'+(i/AI.length*100)+'%"></i></div>'+liveBadge()+'<p class="mute">'+AC[it[0]][0]+' · '+(i+1)+' من '+AI.length+'</p>'+
+  '<div class="q">'+esc(it[1])+'</div>'+
+  '<button class="btn" data-a="0">متفقين</button><button class="btn alt" data-a="1">'+fx(s('محتاج','محتاجة')+' نتكلم')+'</button>'+(i>0?'<button class="btn ghost" id="pv">السابق</button>':''));
+  onAll('[data-a]',function(e){AG.m[i]=parseInt(e.getAttribute('data-a'),10);if(i===AI.length-1)agreeDone();else{AG.i++;agreeQ()}});
+  on('#pv',function(){AG.i--;agreeQ()});
+}
+function mstr(a){return a.map(function(x){return x?1:0}).join('')}
+function agreeDone(){
+  var mine={n:me.name,g:me.g,m:mstr(AG.m)};
+  if(LV.on){liveFinish(mine);return}
+  if(AG.partner){
+    enc({t:'ag',a:AG.partner,b:mine}).then(function(code){agreeCompare(AG.partner,mine,base()+'#/cmp='+code,true)});return;
+  }
+  enc({t:'ag',n:me.name,g:me.g,m:mine.m}).then(function(code){
+    var url=base()+'#/t='+code;
+    var need=AI.map(function(x,i){return i}).filter(function(i){return AG.m[i]===1});
+    render(top()+'<div class="hero">🤝</div><h2 style="text-align:center">تمام، خلصت</h2>'+
+    (need.length?'<div class="sec t"><h3>اللي علّمت إنه محتاج كلام</h3>'+need.map(function(i){return '<div class="item">'+esc(AI[i][1])+'</div>'}).join('')+'</div>':'<p class="mute" style="text-align:center">علّمت إنكم متفقين على كل حاجة. حلو، وخلينا نشوف التاني هيعلّم إيه.</p>')+
+    '<div class="sec g"><h3>ابعت اللينك للطرف التاني</h3><p class="mute">يعلّم على نفس القايمة من موبايله، وبعدها يظهر لكم الاختلاف.</p></div>'+
+    '<button class="btn" id="sh">ابعت اللينك</button><button class="btn alt" id="cp">انسخ اللينك</button>'+
+    '<textarea class="link" readonly id="lk">'+esc(url)+'</textarea><button class="btn ghost" data-go="#/code">وصلني رد؟ افتحه من هنا</button>');
+    wireGo();on('#sh',function(){share(url,'علّمت على قايمة اتفاقاتنا. دورك')});on('#cp',function(){copy(url)});
+    app.querySelector('#lk').addEventListener('focus',function(e){e.target.select()});
+  });
+}
+function agreeLinkOnly(r){enc({t:'ag',n:r.n,g:r.g,m:r.m}).then(function(code){var url=base()+'#/t='+code;render(top()+'<h2 style="text-align:center">لينك اتفاقاتنا</h2><button class="btn" id="sh">ابعت اللينك</button><button class="btn alt" id="cp">انسخ اللينك</button><textarea class="link" readonly id="lk">'+esc(url)+'</textarea>');on('#sh',function(){share(url,'علّمت على قايمة اتفاقاتنا')});on('#cp',function(){copy(url)})})}
+function agreeCompare(a,b,url,mine){
+  var diff=[],both=[];
+  AI.forEach(function(it,i){var x=+a.m[i],y=+b.m[i];if(x!==y)diff.push(i);else if(x===1)both.push(i)});
+  function who(x,v){return esc(x.n)+': '+(v?'محتاج'+s('','ة',x.g)+' نتكلم':'متفق')}
+  function item(i,showBoth){var it=AI[i];return '<div class="item"><b>'+esc(it[1])+'</b>'+(showBoth?'':'<div>'+who(a,+a.m[i])+' · '+who(b,+b.m[i])+'</div>')+'<div class="mute">ليه بتظهر: '+AC[it[0]][1]+'</div><div class="mute">نتكلم: '+it[2]+'</div></div>'}
+  render(top()+'<div class="hero">🤝</div><h2 style="text-align:center">اتفاقاتنا: '+esc(a.n)+' و'+esc(b.n)+'</h2>'+
+  (diff.length?'<div class="sec t"><h3>💬 حاجات رأيكم فيها مختلف</h3><p class="mute">مش غلط ولا صح. واحد حاسس إنكم متفقين والتاني محتاج يتكلم. دي أحسن حاجات تبدأوا بيها.</p>'+diff.map(function(i){return item(i)}).join('')+'</div>':'<div class="sec g"><h3>مفيش حاجة رأيكم فيها مختلف</h3></div>')+
+  (both.length?'<div class="sec"><h3>الاتنين محتاجين يتكلموا فيها</h3>'+both.map(function(i){return item(i,true)}).join('')+'</div>':'')+
+  (mine?'<button class="btn" id="sh">ابعت النتيجة لـ'.replace('لـ','ل')+esc(a.n)+'</button><button class="btn alt" id="cp">انسخ لينك النتيجة</button><textarea class="link" readonly id="lk">'+esc(url)+'</textarea>':'')+
+  '<button class="btn alt" data-go="home">الاختبارات</button>');
+  wireGo();
+  if(mine){on('#sh',function(){share(url,'خلصت. دي الاتفاقات بينا')});on('#cp',function(){copy(url)})}
+}
+
+/* ---------- المباشر (تجريبي) ---------- */
+var LV={on:false,peer:null,conn:null,role:'',code:'',tid:'',mine:null,theirs:null,other:null};
+var PEER_SRC=['peerjs.min.js','https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js','https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js'];
+function loadPeer(){
+  return new Promise(function(res,rej){
+    if(window.Peer)return res();
+    var k=0;(function next(){
+      if(k>=PEER_SRC.length)return rej('lib');
+      var sc=document.createElement('script');sc.src=PEER_SRC[k++];
+      sc.onload=function(){window.Peer?res():next()};sc.onerror=next;document.head.appendChild(sc);
+    })();
+  });
+}
+function liveReset(){try{if(LV.conn)LV.conn.close()}catch(e){}try{if(LV.peer)LV.peer.destroy()}catch(e){}LV={on:false,peer:null,conn:null,role:'',code:'',tid:'',mine:null,theirs:null,other:null}}
+function liveFail(msg){
+  render(top('home')+'<div class="hero">📡</div><h2 style="text-align:center">المباشر مش شغال دلوقتي</h2><p class="mute" style="text-align:center">'+esc(msg||'')+'</p><p class="mute" style="text-align:center">مفيش مشكلة: كملوا بالطريقة العادية. كل واحد يعمل الاختبار ويبعت اللينك للتاني، وهتشتغل زي ما هي.</p><button class="btn" data-go="home">ارجع للاختبارات</button>');
+  wireGo();
+}
+function liveHome(){
+  liveReset();
+  render(top('home')+'<div class="hero">📡</div><h2 style="text-align:center">مباشر مع بعض (تجريبي)</h2>'+
+  '<p class="mute" style="text-align:center">واحد فيكم يفتح غرفة ويبعت الكود، والتاني يدخل بيه. تعملوا الاختبار سوا ولما تخلصوا تظهر المقارنة عند الاتنين في نفس اللحظة. لو الاتصال ماشتغلش، الطريقة العادية باللينك موجودة وشغالة دايماً.</p>'+
+  '<button class="btn" id="mk">افتح غرفة</button><button class="btn alt" id="jn">ادخل بكود</button>');
+  wireGo();on('#mk',liveHost);on('#jn',liveJoinScreen);
+}
+function rcode(){var a='ACDEFGHJKMNPQRSTUVWXYZ23456789',s='';for(var i=0;i<5;i++)s+=a[Math.floor(Math.random()*a.length)];return s}
+function liveHost(){
+  render(top('#/live')+'<h2 style="text-align:center">بجهّز الغرفة…</h2>');wireGo();
+  loadPeer().then(function(){
+    var tries=0;(function open(){
+      var code=rcode();var p=new Peer('cglive-'+code);LV.peer=p;LV.role='host';LV.code=code;
+      p.on('error',function(e){if(e.type==='unavailable-id'&&tries++<4){open();return}liveFail('تعذر الاتصال بخدمة الغرف ('+e.type+').')});
+      p.on('open',function(){
+        render(top('#/live')+'<div class="hero">🔑</div><h2 style="text-align:center">كود الغرفة</h2><div class="q" style="text-align:center;font-size:44px;letter-spacing:8px;direction:ltr">'+code+'</div><p class="mute" style="text-align:center">ابعته للطرف التاني وخليه يفتح نفس اللينك ويدخل الكود. أنا مستني…</p>');wireGo();
+      });
+      p.on('connection',function(c){LV.conn=c;wireConn(c);c.on('open',function(){c.send({k:'hello',n:me.name||'',g:me.g||''});livePick()})});
+    })();
+  },function(){liveFail('تعذر تحميل خدمة الاتصال.')});
+}
+function liveJoinScreen(){
+  render(top('#/live')+'<h2>ادخل كود الغرفة</h2><input id="cd" maxlength="5" style="direction:ltr;text-align:center;font-size:30px;letter-spacing:8px;text-transform:uppercase" placeholder="XXXXX"><button class="btn" id="go">ادخل</button>');wireGo();
+  on('#go',function(){
+    var code=(app.querySelector('#cd').value||'').trim().toUpperCase();if(code.length<5){toast('اكتب الكود كامل');return}
+    render(top('#/live')+'<h2 style="text-align:center">بتصل بالغرفة…</h2>');wireGo();
+    loadPeer().then(function(){
+      var p=new Peer();LV.peer=p;LV.role='guest';LV.code=code;var done=false;
+      var to=setTimeout(function(){if(!done)liveFail('الاتصال أخد وقت أطول من اللازم. ممكن الشبكة مش بتسمح بالاتصال المباشر.')},20000);
+      p.on('error',function(e){clearTimeout(to);done=true;liveFail(e.type==='peer-unavailable'?'الكود ده مش موجود، اتأكد منه أو اطلب كود جديد.':'تعذر الاتصال ('+e.type+').')});
+      p.on('open',function(){var c=p.connect('cglive-'+code,{reliable:true});LV.conn=c;wireConn(c);c.on('open',function(){clearTimeout(to);done=true;c.send({k:'hello',n:me.name||'',g:me.g||''});
+        render(top('home')+'<div class="hero">✅</div><h2 style="text-align:center">اتوصلت بالغرفة</h2><p class="mute" style="text-align:center">مستني التاني يختار الاختبار…</p>');wireGo()})});
+    },function(){liveFail('تعذر تحميل خدمة الاتصال.')});
+  });
+}
+function wireConn(c){
+  c.on('data',function(d){
+    if(!d||!d.k)return;
+    if(d.k==='hello')LV.other={n:d.n,g:d.g};
+    if(d.k==='start')liveStart(d.tid);
+    if(d.k==='res'){LV.theirs=d.r;liveMaybeDone()}
+    if(d.k==='prog'){var b=document.getElementById('lvb');if(b)b.textContent='التاني وصل لسؤال '+d.i+' من '+d.n}
+  });
+  c.on('close',function(){if(LV.on){toast('الاتصال اتقطع. تقدروا تكملوا باللينك');LV.on=false}});
+}
+function livePick(){
+  render(top('home')+'<div class="hero">🎉</div><h2 style="text-align:center">الاتنين في الغرفة</h2><p class="mute" style="text-align:center">اختار حاجة تعملوها سوا:</p>'+
+  TORD.map(function(id){return '<button class="tile" data-t="'+id+'"><b>'+T[id].emoji+' '+T[id].title+'</b></button>'}).join('')+'<button class="tile" data-t="ag"><b>🤝 اتفاقاتنا</b></button>');
+  wireGo();onAll('[data-t]',function(e){var id=e.getAttribute('data-t');LV.conn.send({k:'start',tid:id});liveStart(id)});
+}
+function liveStart(id){
+  LV.on=true;LV.tid=id;LV.mine=null;LV.theirs=null;
+  if(id==='ag')agreeIntro(null);else testStart(id,null);
+}
+function livePing(i,n){if(LV.on&&LV.conn&&LV.conn.open)try{LV.conn.send({k:'prog',i:i,n:n})}catch(e){}}
+function liveBadge(){return LV.on?'<p class="mute" id="lvb" style="font-size:14px;margin:0">مباشر مع '+esc((LV.other&&LV.other.n)||'التاني')+'</p>':''}
+function liveFinish(r){
+  LV.mine=r;try{LV.conn.send({k:'res',r:r})}catch(e){}
+  if(LV.theirs){liveMaybeDone();return}
+  render(top()+'<div class="hero">⏳</div><h2 style="text-align:center">خلصت. مستني '+esc((LV.other&&LV.other.n)||'التاني')+'…</h2><p class="mute" style="text-align:center">المقارنة هتظهر عند الاتنين أول ما يخلص.</p><button class="btn ghost" id="lk">مستعجل؟ خد لينك وابعته بدل الانتظار</button>');
+  on('#lk',function(){LV.on=false;var r2=LV.mine;if(LV.tid==='ag')agreeLinkOnly(r2);else testLinkOnly(LV.tid,r2)});
+}
+function liveMaybeDone(){
+  if(!(LV.mine&&LV.theirs))return;
+  var a=LV.role==='host'?LV.mine:LV.theirs,b=LV.role==='host'?LV.theirs:LV.mine;var id=LV.tid;LV.on=false;
+  if(id==='ag')agreeCompare(a,b,'',false);else compareView(id,a,b,'',false);
+}
+
 /* موجه */
 function route(){
   var h=location.hash||'';var m;
   if(m=h.match(/^#\/test=(\w+)/)){if(T[m[1]])return testStart(m[1])}
-  if(m=h.match(/^#\/t=(.+)$/))return dec(m[1]).then(function(d){testStart(d.t,{n:d.n,g:d.g,s:d.s})},function(){toast('اللينك ناقص أو مقطوع');home()});
-  if(m=h.match(/^#\/cmp=(.+)$/))return dec(m[1]).then(function(d){compareView(d.t,d.a,d.b,'',false)},function(){toast('اللينك ناقص أو مقطوع');home()});
+  if(m=h.match(/^#\/t=(.+)$/))return dec(m[1]).then(function(d){if(d.t==='ag')agreeIntro({n:d.n,g:d.g,m:d.m});else testStart(d.t,{n:d.n,g:d.g,s:d.s})},function(){toast('اللينك ناقص أو مقطوع');home()});
+  if(m=h.match(/^#\/cmp=(.+)$/))return dec(m[1]).then(function(d){if(d.t==='ag')agreeCompare(d.a,d.b,'',false);else compareView(d.t,d.a,d.b,'',false)},function(){toast('اللينك ناقص أو مقطوع');home()});
+  if(h.indexOf('#/live')===0)return liveHome();
+  if(h.indexOf('#/agree')===0)return agreeHome();
   if(h.indexOf('#/mine')===0)return mineStart();
   if(h.indexOf('#/cards')===0)return cards();
   if(h.indexOf('#/code')===0)return codeScreen();
