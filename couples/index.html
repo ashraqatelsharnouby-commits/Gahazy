@@ -181,7 +181,10 @@ function copy(t){
 
 /* ---------- الشاشات ---------- */
 function render(html){app.innerHTML=html;window.scrollTo(0,0)}
-function top(back){return '<div class="top">'+(back?'<button class="back" data-go="'+back+'">‹ رجوع</button>':'<span></span>')+'<span class="stars">✦ ✦ ✦</span></div>'}
+function top(back){
+  if(back&&typeof MB!=='undefined'&&MB&&MB.code&&MB.ok&&(back==='home'||back==='#/live'))back='#/room';
+  return '<div class="top">'+(back?'<button class="back" data-go="'+back+'">‹ رجوع</button>':'<span></span>')+'<span class="stars">✦ ✦ ✦</span></div>';
+}
 function on(sel,fn){var e=app.querySelector(sel);if(e)e.addEventListener('click',fn)}
 function onAll(sel,fn){[].forEach.call(app.querySelectorAll(sel),function(e){e.addEventListener('click',function(){fn(e)})})}
 var _goWired=false;
@@ -1223,6 +1226,7 @@ function mbWireCode(){
   on('#cp',function(){copy(url)});
 }
 function liveHome(){
+  if(MB.code&&MB.ok){MB.dead=false;return mbPick()}
   mbReset();MB.dead=false;
   render(top('home')+'<div class="hero"><i class="ic ic-signal"></i></div><h2 style="text-align:center">مباشر مع بعض</h2>'+
   '<p class="mute" style="text-align:center">واحد يفتح غرفة ويبعت الكود، والتاني يدخل بيه. الغرفة عايشة على النت: تقدروا تقفلوا الصفحة وتبعته، وترجعوا تفتحوها وتلاقوا كل حاجة زي ما هي.</p>'+
@@ -1292,8 +1296,10 @@ function mbPick(){
   '<button class="tile" data-t="song"><b>🎵 أغنية عشوائية</b><span>أغنية تختارها اللعبة وتشتغل عندكم الاتنين.</span></button>'+
   '<button class="tile" data-t="card"><b><i class="ic ic-cards"></i> كروت الكلام</b><span>كارت يظهر عندكم الاتنين في نفس اللحظة، واتكلموا فيه.</span></button>'+
   '<div class="sec" style="margin-top:10px"><h3><i class="ic ic-signal"></i> المايك</h3><p class="mute" style="margin:0">فيه زرار مايك تحت على الشمال. دوس عليه، اتكلم لحد ١٠ ثواني، ودوس تاني عشان تبعتها. التاني يلاقيها صوت جوّه اللعبة ويسمعها.</p></div>'+
-  '<p class="mute" style="text-align:center;font-size:14px">كود الغرفة: <span style="direction:ltr;display:inline-block">'+esc(mbFmt(MB.code))+'</span></p>');
+  '<p class="mute" style="text-align:center;font-size:14px">كود الغرفة: <span style="direction:ltr;display:inline-block">'+esc(mbFmt(MB.code))+'</span></p>'+
+  '<button class="btn ghost" id="nrm" style="margin-top:14px">اقفل الغرفة وافتح واحدة جديدة</button>');
   wireGo();
+  on('#nrm',function(){if(confirm('تفتح غرفة جديدة؟ الكود الحالي هيتقفل عندك.')){mbReset();MB.dead=false;mbHost()}});
   onAll('[data-t]',function(e){
     var id=e.getAttribute('data-t');MB.tid=id;MB.picking=false;MB.answering=false;MB.guessing=false;MB.waiting=false;MB.ans=null;MB.shown=false;MB.on=false;
     MB.state={k:'room',host:MB.hostId,tid:id,a:null,b:null};mbSave();
@@ -1660,4 +1666,4 @@ route();
 })();
 </script>
 </body>
-     </html>
+ </html>
