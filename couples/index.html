@@ -1325,7 +1325,14 @@ window.onYouTubeIframeAPIReady=function(){YT.ready=true;if(YT.pending){var f=YT.
 function chYtApi(cb){
   if(window.YT&&window.YT.Player)return cb();
   YT.pending=cb;
-  if(!YT.loading){YT.loading=true;var s=document.createElement('script');s.src='https://www.youtube.com/iframe_api';document.body.appendChild(s)}
+  if(!YT.loading){
+    YT.loading=true;
+    var s=document.createElement('script');s.src='https://www.youtube.com/iframe_api';document.body.appendChild(s);
+    var n=0,t=setInterval(function(){n++;
+      if(window.YT&&window.YT.Player){clearInterval(t);if(YT.pending){var f=YT.pending;YT.pending=null;f()}}
+      else if(n>48)clearInterval(t);
+    },250);
+  }
 }
 function chSongPickable(){var out=[];SONGS.forEach(function(t){if(SONGY[t])out.push({t:t,y:SONGY[t]})});return out}
 function chSongHome(){
@@ -1353,7 +1360,8 @@ function chSongPlay(id,title){
   on('#nx',function(){chSongPick()});
   chYtApi(function(){
     try{
-      if(YT.player&&YT.player.loadVideoById){YT.player.loadVideoById(id);return}
+      var box=document.querySelector('#ytp');
+      if(YT.player&&YT.player.loadVideoById&&box&&box.tagName==='IFRAME'){YT.player.loadVideoById(id);return}
       YT.player=new YT.Player('ytp',{videoId:id,playerVars:{autoplay:1,playsinline:1,rel:0},events:{onError:function(){chSongBad()}}});
     }catch(e){toast('المشغل مش راضي يشتغل')}
   });
@@ -1399,4 +1407,4 @@ route();
 })();
 </script>
 </body>
-</html>
+                                                           </html>
