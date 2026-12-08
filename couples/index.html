@@ -481,7 +481,7 @@ function testStart(id,partner){
   if(MB.on&&t.pairs&&t.pairs.length>14)TS.pairs=spread(t.pairs,12);
   render(top('home')+'<div class="hero">'+t.emoji+'</div><h2 style="text-align:center">'+t.title+'</h2>'+
   (TS.pairs?'<p class="mute" style="text-align:center">نسخة الغرفة: '+ar(TS.pairs.length)+' سؤال بدل '+ar(t.pairs.length)+'، عشان متطوّلش عليكم.</p>':'')+
-  (partner?'<p class="mute" style="text-align:center">'+esc(partner.n)+' عمل'+s('','ت',partner.g)+' الاختبار ده. دورك دلوقتي، وبعدها تشوفوا الفرق.</p>':'<p class="mute" style="text-align:center">'+t.desc+' مفيش إجابة غلط.</p>')+whoBlock()+'<button class="btn" id="go">يلا</button>');
+  (partner?'<p class="mute" style="text-align:center">'+esc(partner.n)+' عمل'+s('','ت',partner.g)+' الاختبار ده. دورك دلوقتي، وبعدها تشوفوا الفرق.</p>':'<p class="mute" style="text-align:center">'+(TS.pairs?'في كل مرة اختار الأقرب ليك. مفيش إجابة غلط.':t.desc)+'</p>')+whoBlock()+'<button class="btn" id="go">يلا</button>');
   wireGo();wireWho();on('#go',function(){if(!readWho())return;testQ()});
 }
 function testQ(){
@@ -1689,4 +1689,4 @@ route();
 })();
 </script>
 </body>
-     </html>
+   </html>
