@@ -1362,7 +1362,7 @@ function chSongPlay(id,title){
     try{
       var box=document.querySelector('#ytp');
       if(YT.player&&YT.player.loadVideoById&&box&&box.tagName==='IFRAME'){YT.player.loadVideoById(id);return}
-      YT.player=new YT.Player('ytp',{videoId:id,playerVars:{autoplay:1,playsinline:1,rel:0},events:{onError:function(){chSongBad()}}});
+      YT.player=new window.YT.Player('ytp',{videoId:id,playerVars:{autoplay:1,playsinline:1,rel:0},events:{onError:function(){chSongBad()}}});
     }catch(e){toast('المشغل مش راضي يشتغل')}
   });
 }
