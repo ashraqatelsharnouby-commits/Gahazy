@@ -198,26 +198,30 @@ function readWho(){var n=(app.querySelector('#nm').value||'').trim();if(!n||!me.
 function home(){testHome()}
 
 /* وضع ١: صاحب الإجابات — أسئلة بنتيجة */
-var ans={i:0,a:[]};
-function ar(n){return String(n).replace(/[0-9]/g,function(d){return '٠١٢٣٤٥٦٧٨٩'[d]})}
-function mineStart(){
-  render(top()+tabs('m')+'<h2>الأول، عرّفني بيك</h2><p class="mute">'+ar(Q.length)+' سؤال عن نفسك، كل واحد فيه '+ar(4)+' اختيارات. تختار إجابتك، والتاني يخمّنها، واللعبة هي اللي بتحسب نسبة التشابه بينكم في الآخر.</p>'+whoBlock()+'<button class="btn" id="go">يلا نبدأ</button>');
-  wireGo();wireWho();
-  on('#go',function(){if(!readWho())return;ans={i:0,a:[]};mineQ()});
+var ans={i:0,a:[],cb:null};
+function qAsk(cb){
+  ans={i:0,a:[],cb:cb};qAskQ();
 }
-function mineQ(){
+function qAskQ(){
   var i=ans.i,q=Q[i];
   render(top()+'<div class="bar"><i style="width:'+(i/Q.length*100)+'%"></i></div><p class="mute">سؤال '+ar(i+1)+' من '+ar(Q.length)+'</p>'+
   '<div class="q">'+esc(fx(q.q))+'</div>'+
   q.o.map(function(x,k){return '<button class="tile" data-o="'+k+'" style="margin:8px 0"><b style="font-size:17px;margin:0">'+esc(fx(x))+'</b></button>'}).join('')+
   (i>0?'<button class="btn ghost" id="pv">السابق</button>':''));
-  onAll('[data-o]',function(e){ans.a[i]=parseInt(e.getAttribute('data-o'),10);if(i===Q.length-1)mineDone();else{ans.i++;mineQ()}});
-  on('#pv',function(){ans.i--;mineQ()});
+  onAll('[data-o]',function(e){
+    ans.a[i]=parseInt(e.getAttribute('data-o'),10);
+    if(i===Q.length-1){ans.cb({n:me.name||'',g:me.g,a:ans.a})}
+    else{ans.i++;qAskQ()}
+  });
+  on('#pv',function(){ans.i--;qAskQ()});
 }
-function mineDone(){
-  var n=ans.a.filter(function(x){return x!=null}).length;
-  if(!n){toast('جاوب على سؤال واحد على الأقل');ans.i=0;mineQ();return}
-  enc({t:'rs',n:me.name,g:me.g,a:ans.a}).then(function(code){
+function mineStart(){
+  render(top()+tabs('m')+'<h2>الأول، عرّفني بيك</h2><p class="mute">'+ar(Q.length)+' سؤال عن نفسك، كل واحد فيه '+ar(4)+' اختيارات. تختار إجابتك، والتاني يخمّنها، واللعبة هي اللي بتحسب نسبة التشابه بينكم في الآخر.</p>'+whoBlock()+'<button class="btn" id="go">يلا نبدأ</button>');
+  wireGo();wireWho();
+  on('#go',function(){if(!readWho())return;qAsk(mineDone)});
+}
+function mineDone(r){
+  enc({t:'rs',n:r.n,g:r.g,a:r.a}).then(function(code){
     var url=base()+'#/guess='+code;
     render(top()+'<div class="hero"><i class="ic ic-mail"></i></div><h2 style="text-align:center">جاهز. ابعت اللينك ده للتاني</h2>'+
     '<p class="mute" style="text-align:center">يفتحه من موبايله ويخمّن إجاباتك. اللعبة هي اللي هتحسب النتيجة، متقوليش حاجة قبل ما يخلص.</p>'+
@@ -232,30 +236,40 @@ function mineDone(){
 }
 
 /* وضع ١: المخمّن */
-var G={d:null,i:0,g:[],ord:[]};
-function guessIntro(data){
-  G={d:data,i:0,g:[],ord:[]};
-  data.a.forEach(function(x,i){if(x!=null)G.ord.push(i)});
-  render(top()+'<div class="hero"><i class="ic ic-sparkle"></i></div><h2 style="text-align:center">'+esc(data.n)+' جاوب'+s('','ت',data.g)+' عن نفس'+s('ه','ها',data.g)+'</h2>'+
-  '<p class="mute" style="text-align:center">'+ar(G.ord.length)+' سؤال. اختار اللي تتوقع إنه اختاره، وفي الآخر هتشوف النتيجة ونسبة التشابه بينكم.</p>'+whoBlock()+'<button class="btn" id="go">يلا أخمّن</button>');
-  wireGo();wireWho();
-  on('#go',function(){if(!readWho())return;guessQ()});
+var G={d:null,i:0,g:[],ord:[],cb:null};
+function qGuess(d,cb){
+  G={d:d,i:0,g:[],ord:[],cb:cb};
+  d.a.forEach(function(x,i){if(x!=null)G.ord.push(i)});
+  qGuessQ();
 }
-function guessQ(){
+function qGuessQ(){
   var k=G.i,qi=G.ord[k],q=Q[qi];
   render(top()+'<div class="bar"><i style="width:'+(k/G.ord.length*100)+'%"></i></div><p class="mute">سؤال '+ar(k+1)+' من '+ar(G.ord.length)+'</p>'+
   '<div class="q">'+esc(q.a(G.d.n,G.d.g,me.g))+'</div>'+
   q.o.map(function(x,j){return '<button class="tile" data-g2="'+j+'" style="margin:8px 0"><b style="font-size:17px;margin:0">'+esc(fx(x))+'</b></button>'}).join('')+
   (k>0?'<button class="btn ghost" id="pv">السابق</button>':''));
-  onAll('[data-g2]',function(e){G.g[qi]=parseInt(e.getAttribute('data-g2'),10);if(k===G.ord.length-1)finish();else{G.i++;guessQ()}});
-  on('#pv',function(){G.i--;guessQ()});
+  onAll('[data-g2]',function(e){
+    G.g[qi]=parseInt(e.getAttribute('data-g2'),10);
+    if(k===G.ord.length-1){G.cb({n:me.name||'',g:me.g,v:G.g})}
+    else{G.i++;qGuessQ()}
+  });
+  on('#pv',function(){G.i--;qGuessQ()});
 }
-function finish(){
-  var d=G.d,v=G.g;
-  enc({t:'rs',n:d.n,g:d.g,a:d.a,vn:me.name,vg:me.g,v:v}).then(function(code){
-    summary(d,{vn:me.name,vg:me.g,v:v},base()+'#/result='+code,true);
+function guessIntro(data){
+  G={d:data,i:0,g:[],ord:[],cb:null};
+  data.a.forEach(function(x,i){if(x!=null)G.ord.push(i)});
+  render(top()+'<div class="hero"><i class="ic ic-sparkle"></i></div><h2 style="text-align:center">'+esc(data.n)+' جاوب'+s('','ت',data.g)+' عن نفس'+s('ه','ها',data.g)+'</h2>'+
+  '<p class="mute" style="text-align:center">'+ar(G.ord.length)+' سؤال. اختار اللي تتوقع إنه اختاره، وفي الآخر هتشوف النتيجة ونسبة التشابه بينكم.</p>'+whoBlock()+'<button class="btn" id="go">يلا أخمّن</button>');
+  wireGo();wireWho();
+  on('#go',function(){if(!readWho())return;qGuess(data,finish)});
+}
+function finish(v){
+  var d=G.d;
+  enc({t:'rs',n:d.n,g:d.g,a:d.a,vn:v.n,vg:v.g,v:v.v}).then(function(code){
+    summary(d,{vn:v.n,vg:v.g,v:v.v},base()+'#/result='+code,true);
   });
 }
+
 function qscore(a,v){
   var ok=[],bad=[];
   Q.forEach(function(q,i){if(a[i]==null)return;if(v[i]!=null&&v[i]===a[i])ok.push(i);else bad.push(i)});
@@ -696,19 +710,23 @@ function songPairs(a,b){
   });
   return out;
 }
-function knStart(){
+function knForm(head,sub,songsLabel,cb){
   KN={w:[],data:null};
-  render(top('home')+'<div class="hero"><i class="ic ic-heart"></i></div><h2 style="text-align:center">خمّن عني</h2>'+
-  '<p class="mute" style="text-align:center">اختار ٣ حاجات محتاجة شغل فيك، واكتب ٣ أغاني بتحبها. التاني هيخمّن، واللعبة تحسب كام واحد عرفها صح.</p>'+
-  wChips()+'<p class="mute">الأغاني اللي بحبها (٣)</p>'+songInputs()+
-  whoBlock()+'<button class="btn" id="go">خلصت، ابعت اللينك للتاني</button>');
+  render(top('home')+'<div class="hero"><i class="ic ic-heart"></i></div><h2 style="text-align:center">'+esc(head)+'</h2>'+
+  '<p class="mute" style="text-align:center">'+esc(sub)+'</p>'+wChips()+'<p class="mute">'+esc(songsLabel)+'</p>'+songInputs()+
+  whoBlock()+'<button class="btn" id="go">خلصت</button>');
   wireGo();wireWho();knWire();
   on('#go',function(){
     if(!readWho())return;
-    if(KN.w.length!==3){toast('اختار ٣ حاجات محتاجة شغل');return}
+    if(KN.w.length!==3){toast('اختار ٣ حاجات');return}
     var songs=knReadSongs();
     if(songs.filter(function(x){return x}).length<3){toast('اكتب ٣ أغاني');return}
-    enc({t:'kn',n:me.name,g:me.g,w:KN.w,s:songs}).then(function(code){
+    cb({n:me.name||'',g:me.g,w:KN.w.slice(),s:songs});
+  });
+}
+function knStart(){
+  knForm('خمّن عني','اختار ٣ حاجات محتاجة شغل فيك، واكتب ٣ أغاني بتحبها. التاني هيخمّن، واللعبة تحسب كام واحد عرفها صح.','الأغاني اللي بحبها (٣)',function(r){
+    enc({t:'kn',n:r.n,g:r.g,w:r.w,s:r.s}).then(function(code){
       var url=base()+'#/kn='+code;
       render(top()+'<div class="hero"><i class="ic ic-heart"></i></div><h2 style="text-align:center">جاهز. ابعت اللينك للتاني</h2>'+
       '<p class="mute" style="text-align:center">هيخمّن اختياراتك وأغانيك، وبعدها هتشوفوا النتيجة سوا.</p>'+
@@ -723,19 +741,8 @@ function knStart(){
   });
 }
 function knGuess(d){
-  KN={w:[],data:d};
-  render(top('#/code')+'<div class="hero"><i class="ic ic-sparkle"></i></div><h2 style="text-align:center">'+esc(d.n)+' '+s('كتب','كتبت',d.g)+' حاجاته</h2>'+
-  '<p class="mute" style="text-align:center">خمّن: أنهي ٣ حاجات محتاجة شغل فيه'+s('','ا',d.g)+'؟ وإيه الأغاني اللي '+s('بيحبها','بتحبها',d.g)+'؟</p>'+
-  wChips()+'<p class="mute">تخمينك لأغاني'+s('ه','ها',d.g)+' (٣)</p>'+songInputs()+
-  whoBlock()+'<button class="btn" id="go">شوف النتيجة</button>');
-  wireGo();wireWho();knWire();
-  on('#go',function(){
-    if(!readWho())return;
-    if(KN.w.length!==3){toast('اختار ٣ حاجات');return}
-    var songs=knReadSongs();
-    if(songs.filter(function(x){return x}).length<3){toast('اكتب ٣ تخمينات');return}
-    var mine={n:me.name,g:me.g,w:KN.w,s:songs};
-    enc({t:'knc',a:KN.data,b:mine}).then(function(code){knResult(KN.data,mine,base()+'#/knc='+code,true)});
+  knForm(d.n+' '+s('كتب','كتبت',d.g)+' حاجاته','خمّن: أنهي ٣ حاجات محتاجة شغل فيه'+s('','ا',d.g)+'؟ وإيه الأغاني اللي '+s('بيحبها','بتحبها',d.g)+'؟','تخمينك لأغاني'+s('ه','ها',d.g)+' (٣)',function(r){
+    enc({t:'knc',a:d,b:r}).then(function(code){knResult(d,r,base()+'#/knc='+code,true)});
   });
 }
 function knResult(a,b,url,mine){
@@ -765,6 +772,71 @@ function knResult(a,b,url,mine){
   '<button class="btn ghost" data-go="home">الرئيسية</button>');
   wireGo();
   if(mine){on('#sh',function(){share(url,'خمّنت حاجاتك وأغانيك. شوف النتيجة')});on('#cp',function(){copy(url)})}
+}
+
+/* الجولتين الجداد جوه الغرفة */
+function liveAnswer(tid,r){
+  MB.ans=r;MB.waiting=false;
+  mbPub({k:'room',host:MB.hostId,tid:tid,ans:r},true);
+  render(top('home')+'<div class="hero"><i class="ic ic-hourglass"></i></div><h2 style="text-align:center">خلصت. مستني تخمين التاني…</h2>'+
+  '<p class="mute" style="text-align:center">أول ما يخلص، النتيجة هتظهر هنا عند الاتنين.</p>');
+  wireGo();
+}
+function liveQnIntro(){
+  render(top('home')+'<div class="hero"><i class="ic ic-sparkle"></i></div><h2 style="text-align:center">قد إيه تعرفني</h2>'+
+  '<p class="mute" style="text-align:center">إنت اللي هتجاوب الأول، والتاني هيخمّن إجاباتك. النتيجة تظهر لكم الاتنين هنا.</p>'+whoBlock()+'<button class="btn" id="go">يلا نبدأ</button>');
+  wireGo();wireWho();
+  on('#go',function(){if(!readWho())return;qAsk(function(r){liveAnswer('qn',r)})});
+}
+function liveKnIntro(){
+  knForm('خمّن عني','إنت اللي هتختار حاجاتك وأغانيك، والتاني هيخمّن. النتيجة تظهر لكم الاتنين هنا.','الأغاني اللي بحبها (٣)',function(r){liveAnswer('kn',r)});
+}
+function liveGuessIntro(st){
+  var d=st.ans;
+  render(top('home')+'<div class="hero"><i class="ic ic-sparkle"></i></div><h2 style="text-align:center">'+esc(d.n||'التاني')+' جاوب. دورك تخمّن</h2>'+
+  '<p class="mute" style="text-align:center">اختار اللي تتوقع إنه اختاره، وفي الآخر هتشوفوا النتيجة سوا.</p>'+whoBlock()+'<button class="btn" id="go">يلا أخمّن</button>');
+  wireGo();wireWho();
+  on('#go',function(){if(!readWho())return;qGuess(d,function(v){liveGuessDone(st.tid,d,v)})});
+}
+function liveGuessRoom(st){
+  var isHost=(MB.id===MB.hostId);
+  if(st.ans&&st.gs){showLiveResult(st.tid,st.ans,st.gs);return}
+  if(isHost){
+    if(!st.ans){
+      if(MB.answering)return;
+      MB.answering=true;MB.on=true;MB.tid=st.tid;MB.mine=null;MB.shown=false;
+      if(st.tid==='qn')liveQnIntro();else liveKnIntro();
+    }else{
+      if(MB.waiting)return;MB.waiting=true;
+      render(top('home')+'<div class="hero"><i class="ic ic-hourglass"></i></div><h2 style="text-align:center">مستني التاني يخمّن…</h2>'+
+      '<p class="mute" style="text-align:center">أول ما يخلص، النتيجة هتظهر هنا عند الاتنين.</p>');
+      wireGo();
+    }
+  }else{
+    if(st.ans&&!st.gs){
+      if(MB.guessing)return;
+      MB.guessing=true;MB.on=true;MB.tid=st.tid;MB.mine=null;MB.shown=false;
+      if(st.tid==='qn'){liveGuessIntro(st)}
+      else{
+        knForm(st.ans.n+' '+s('كتب','كتبت',st.ans.g)+' حاجاته','خمّن: أنهي ٣ حاجات محتاجة شغل فيه'+s('','ا',st.ans.g)+'؟ وإيه الأغاني اللي '+s('بيحبها','بتحبها',st.ans.g)+'؟','تخمينك لأغاني'+s('ه','ها',st.ans.g)+' (٣)',function(v){liveGuessDone(st.tid,st.ans,v)});
+      }
+    }else{
+      if(MB.waiting)return;MB.waiting=true;
+      render(top('home')+'<div class="hero"><i class="ic ic-hourglass"></i></div><h2 style="text-align:center">'+esc((st.ans&&st.ans.n)||'التاني')+' بيجاوب دلوقتي…</h2>'+
+      '<p class="mute" style="text-align:center">دورك في التخمين بعد شوية.</p>');
+      wireGo();
+    }
+  }
+}
+function liveGuessDone(tid,d,v){
+  mbPub({k:'room',host:MB.hostId,tid:tid,ans:d,gs:v},true);
+  showLiveResult(tid,d,v);
+}
+function showLiveResult(tid,d,v){
+  if(MB.shown)return;
+  MB.shown=true;MB.on=false;MB.waiting=false;
+  if(tid==='qn')summary(d,{vn:v.n,vg:v.g,v:v.v},'',false);
+  else knResult(d,v,'',false);
 }
 
 /* ---------- المباشر: غرفة على بروكر عام + تشفير ---------- */
@@ -807,7 +879,7 @@ function mbDec(str){
 }
 function mbReset(){
   MB.dead=true;try{if(MB.ws)MB.ws.close()}catch(e){}
-  MB.ws=null;MB.ok=false;MB.on=false;MB.state=null;MB.tid='';MB.mine=null;MB.other=null;MB.shown=false;MB.picking=false;MB.code='';MB.topic='';MB.key=null;MB.hostId='';MB.tries=0;MB.ready=false;
+  MB.ws=null;MB.ok=false;MB.on=false;MB.state=null;MB.tid='';MB.mine=null;MB.other=null;MB.shown=false;MB.picking=false;MB.code='';MB.topic='';MB.key=null;MB.hostId='';MB.tries=0;MB.ready=false;MB.answering=false;MB.guessing=false;MB.waiting=false;MB.ans=null;
 }
 function mbFail(msg){
   render(top('home')+'<div class="hero"><i class="ic ic-signal"></i></div><h2 style="text-align:center">الغرفة مش متاحة دلوقتي</h2>'+
@@ -853,6 +925,7 @@ function mbHandle(msg){
 function mbRoom(st){
   if(!st||st.k!=='room')return;
   MB.state=st;if(st.host)MB.hostId=st.host;
+  if(st.tid==='qn'||st.tid==='kn'){liveGuessRoom(st);return}
   var mineKey=(MB.id===MB.hostId)?'a':'b',otherKey=mineKey==='a'?'b':'a';
   if(st.tid&&st[mineKey]&&st[otherKey]){mbCompare(st.tid,st.a,st.b);return}
   if(st.tid&&!MB.on&&!MB.mine){MB.tid=st.tid;liveStart(st.tid);return}
@@ -922,17 +995,22 @@ function mbPick(){
   render(top('home')+'<div class="hero"><i class="ic ic-sparkle"></i></div><h2 style="text-align:center">انتوا في الغرفة</h2><p class="mute" style="text-align:center">اختار حاجة تعملوها سوا. اللي تختاروه هيبدأ عند الاتنين.</p>'+
   TORD.map(function(id){return '<button class="tile" data-t="'+id+'"><b>'+T[id].emoji+' '+T[id].title+'</b></button>'}).join('')+
   '<button class="tile" data-t="ag"><b><i class="ic ic-check"></i> اتفاقاتنا</b></button>'+
+  '<button class="tile" data-t="qn"><b><i class="ic ic-sparkle"></i> قد إيه تعرفني</b><span>واحد يجاوب والتاني يخمّن، والنتيجة تظهر لكم سوا.</span></button>'+
+  '<button class="tile" data-t="kn"><b><i class="ic ic-heart"></i> خمّن عني: حاجات وأغاني</b><span>اختيارات وأغاني، والتاني يخمّن، والنتيجة سوا.</span></button>'+
   '<p class="mute" style="text-align:center;font-size:14px">كود الغرفة: <span style="direction:ltr;display:inline-block">'+esc(mbFmt(MB.code))+'</span></p>');
   wireGo();
   onAll('[data-t]',function(e){
-    var id=e.getAttribute('data-t');MB.tid=id;MB.picking=false;
+    var id=e.getAttribute('data-t');MB.tid=id;MB.picking=false;MB.answering=false;MB.guessing=false;MB.waiting=false;MB.ans=null;MB.shown=false;MB.on=false;
     mbPub({k:'room',host:MB.hostId,tid:id,a:null,b:null},true);
     liveStart(id);
   });
 }
 function liveStart(id){
   MB.on=true;MB.picking=false;MB.tid=id;MB.mine=null;MB.shown=false;
-  if(id==='ag')agreeIntro(null);else testStart(id,null);
+  if(id==='ag')agreeIntro(null);
+  else if(id==='qn'){MB.answering=true;liveQnIntro()}
+  else if(id==='kn'){MB.answering=true;liveKnIntro()}
+  else testStart(id,null);
 }
 function livePing(i,n){if(MB.ok&&MB.on)mbPub({k:'prog',f:MB.id,i:i,n:n},false)}
 function liveBadge(){return MB.on?'<p class="mute" id="lvb" style="font-size:14px;margin:0">مباشر مع '+esc((MB.other&&MB.other.n)||'التاني')+'</p>':''}
