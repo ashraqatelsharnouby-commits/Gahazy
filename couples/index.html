@@ -792,7 +792,7 @@ function mbPub(obj,retain){
 function mbOnMsg(p){mbDec(p).then(mbHandle,function(){})}
 function mbHandle(msg){
   if(!msg||!msg.k)return;
-  if(msg.k==='hello'){if(msg.f&&msg.f===MB.id)return;MB.other={n:msg.n,g:msg.g};if(MB.id===MB.hostId&&!MB.on&&!MB.mine)mbPick()}
+  if(msg.k==='hello'){if(msg.f&&msg.f===MB.id)return;MB.other={n:msg.n,g:msg.g};if(!msg.r&&MB.ok)mbPub({k:'hello',f:MB.id,r:1,n:me.name||'',g:me.g||''},false);if(MB.id===MB.hostId&&!MB.on&&!MB.mine)mbPick()}
   if(msg.k==='prog'){if(msg.f&&msg.f===MB.id)return;var b=document.getElementById('lvb');if(b)b.textContent='التاني وصل لسؤال '+msg.i+' من '+msg.n}
   if(msg.k==='room')mbRoom(msg);
 }
