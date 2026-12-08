@@ -455,8 +455,8 @@ function compareView(id,a,b,url,mine){
     var ta=ra.slice(0,2),tb=rb.slice(0,2),same=ta.filter(function(k){return tb.indexOf(k)>=0});
     sh='<div class="sec t"><h3><i class="ic ic-chat"></i> العلاقة: منين نبدأ</h3>'+
     (same.length?'<p class="mute">الاتنين شايفين نفس الحاجات دي تقريباً. دي أول حاجة تستاهل قعدة:</p>'+same.map(function(k){return '<div class="item"><b>'+d.keys[k]+'</b><div class="mute">'+d.tip[k]+'</div></div>'}).join(''):'<p class="mute">كل واحد شايف حاجة مختلفة، وده طبيعي. اقروا ترتيب بعض، واسألوا: إيه اللي بيخليك تحس إن دي أكتر حاجة محتاجة شغل؟</p>')+
-    '<div class="item"><div class="qq">اللي '+nm(a)+' شايفه أهم</div>'+ta.map(function(k){return d.keys[k]}).join(' · ')+'</div>'+
-    '<div class="item"><div class="qq">اللي '+nm(b)+' شايفه أهم</div>'+tb.map(function(k){return d.keys[k]}).join(' · ')+'</div></div>';
+    '<div class="item"><div class="qq">أهم حاجة عند '+nm(a)+'</div>'+ta.map(function(k){return d.keys[k]}).join(' · ')+'</div>'+
+    '<div class="item"><div class="qq">أهم حاجة عند '+nm(b)+'</div>'+tb.map(function(k){return d.keys[k]}).join(' · ')+'</div></div>';
   }
   render(top()+'<div class="hero">'+d.emoji+'</div><h2 style="text-align:center">'+d.title+': '+nm(a)+' و'+nm(b)+'</h2>'+sh+
   '<div class="sec g"><h3>إزاي بتقدروا تتعاملوا مع الفرق</h3>'+lines.join('')+'</div>'+
@@ -665,14 +665,14 @@ function agreeCompare(a,b,url,mine){
 var KN={w:'',s:'',partner:null};
 function cardHTML(x){
   return '<div class="sec"><h3>'+esc(x.n)+'</h3>'+
-  '<div class="item"><div class="qq">حاجات محتاجة شغل فيه'+s('','ا',x.g)+'</div>'+(x.w?esc(x.w).replace(/\n/g,'<br>'):'<span class="mute">لسه مكتبهاش</span>')+'</div>'+
-  '<div class="item"><div class="qq">أغانيه'+s('','ا',x.g)+' اللي بيحب'+s('','ها',x.g)+'</div>'+(x.s?esc(x.s).replace(/\n/g,'<br>'):'<span class="mute">لسه مكتبهاش</span>')+'</div></div>';
+  '<div class="item"><div class="qq">حاجات محتاجة شغل فيه'+s('','ا',x.g)+'</div>'+(x.w?esc(x.w).replace(/\n/g,'<br>'):'<span class="mute">—</span>')+'</div>'+
+  '<div class="item"><div class="qq">أغاني'+s('ه','ها',x.g)+' اللي '+s('بيحبها','بتحبها',x.g)+'</div>'+(x.s?esc(x.s).replace(/\n/g,'<br>'):'<span class="mute">—</span>')+'</div></div>';
 }
 function knowIntro(partner){
   KN={w:ls.get('cg_w')||'',s:ls.get('cg_s')||'',partner:partner||null};
   var p=KN.partner;
   render(top(p?'#/code':'home')+'<div class="hero"><i class="ic ic-heart"></i></div><h2 style="text-align:center">بطاقة اعرفني</h2>'+
-  (p?'<p class="mute" style="text-align:center">'+esc(p.n)+' كتب حاجاته. اقراها الأول، وبعدين اكتب بتاعتك، وهتشوفوا الاتنين جنب بعض.</p>':'<p class="mute" style="text-align:center">حاجتين بس، تكتبهم بكلامك: حاجات محتاجة شغل فيك، والأغاني اللي بتحبها. التاني هيشوفهم، وإنت هتشوف بتاعه. مفيش حكم هنا، ده كلام بينكم.</p>')+
+  (p?'<p class="mute" style="text-align:center">'+esc(p.n)+' '+s('كتب حاجاته','كتبت حاجاتها',p.g)+'. اقراها الأول، وبعدين اكتب بتاعتك، وهتشوفوا الاتنين جنب بعض.</p>':'<p class="mute" style="text-align:center">حاجتين بس، تكتبهم بكلامك: حاجات محتاجة شغل فيك، والأغاني اللي بتحبها. التاني هيشوفهم، وإنت هتشوف بتاعه. مفيش حكم هنا، ده كلام بينكم.</p>')+
   (p?cardHTML(p):'')+
   '<p class="mute">حاجات محتاجة شغل فيّ</p><textarea id="w" placeholder="اكتب براحتك: إيه اللي بتضايقك في نفسك، أو اللي بيضايق اللي حواليك؟">'+esc(KN.w)+'</textarea>'+
   '<p class="mute">الأغاني اللي بحبها</p><textarea id="s" placeholder="اسم الأغنية والمطرب، كل واحد في سطر">'+esc(KN.s)+'</textarea>'+
@@ -691,7 +691,7 @@ function knowIntro(partner){
     }
     enc({t:'kn',n:me.name,g:me.g,w:KN.w,s:KN.s}).then(function(code){
       var url=base()+'#/kn='+code;
-      render(top()+'<div class="hero"><i class="ic ic-heart"></i></div><h2 style="text-align:center">جاهزة. ابعت البطاقة للتاني</h2>'+
+      render(top()+'<div class="hero"><i class="ic ic-heart"></i></div><h2 style="text-align:center">'+s('جاهز','جاهزة')+'. ابعت البطاقة للتاني</h2>'+
       '<p class="mute" style="text-align:center">هيقراها ويكتب بتاعته، وبعدها تشوفوا الاتنين جنب بعض.</p>'+cardHTML(mine)+
       '<button class="btn" id="sh">ابعت البطاقة</button><button class="btn alt" id="cp">انسخ اللينك</button>'+
       '<textarea class="link" readonly id="lk">'+esc(url)+'</textarea>'+
