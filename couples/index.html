@@ -185,11 +185,13 @@ function top(back){return '<div class="top">'+(back?'<button class="back" data-g
 function on(sel,fn){var e=app.querySelector(sel);if(e)e.addEventListener('click',fn)}
 function onAll(sel,fn){[].forEach.call(app.querySelectorAll(sel),function(e){e.addEventListener('click',function(){fn(e)})})}
 var _goWired=false;
+function roomBtn(){return (MB.code&&MB.ok)?'<button class="btn alt" data-room="1">حاجة تانية في الغرفة</button>':''}
 function wireGo(){
   if(_goWired)return;_goWired=true;
   app.addEventListener('click',function(ev){
     var t=ev.target;while(t&&t!==app&&!(t.getAttribute&&t.getAttribute('data-go')))t=t.parentNode;
     if(!t||t===app||!t.getAttribute)return;
+    if(t.getAttribute('data-room')){ev.preventDefault();mbPick();return}
     var g=t.getAttribute('data-go');
     ev.preventDefault();
     location.hash=(g==='home'?'':g);
@@ -229,24 +231,27 @@ Q=Q.concat([
 /* وضع ١: صاحب الإجابات — أسئلة بنتيجة */
 var ans={i:0,a:[],cb:null};
 function ar(n){return String(n).replace(/[0-9]/g,function(d){return '٠١٢٣٤٥٦٧٨٩'[d]})}
+var QI=null;
+function qlen(){return QI?QI.length:Q.length}
 function qAsk(cb){
   ans={i:0,a:[],cb:cb};qAskQ();
 }
 function qAskQ(){
-  var i=ans.i,q=Q[i];
-  render(top('home')+'<div class="bar"><i style="width:'+(i/Q.length*100)+'%"></i></div><p class="mute">سؤال '+ar(i+1)+' من '+ar(Q.length)+'</p>'+
+  var i=ans.i,qi=(QI?QI[i]:i),q=Q[qi];
+  render(top('home')+'<div class="bar"><i style="width:'+(i/qlen()*100)+'%"></i></div><p class="mute">سؤال '+ar(i+1)+' من '+ar(qlen())+'</p>'+
   '<div class="q">'+esc(fx(q.q))+'</div>'+
   q.o.map(function(x,k){return '<button class="tile" data-o="'+k+'" style="margin:8px 0"><b style="font-size:17px;margin:0">'+esc(fx(x))+'</b></button>'}).join('')+
   (i>0?'<button class="btn ghost" id="pv">السابق</button>':''));
   onAll('[data-o]',function(e){
-    ans.a[i]=parseInt(e.getAttribute('data-o'),10);
-    if(typeof MB!=='undefined'&&MB.ok&&MB.on)livePing(i+1,Q.length);
-    if(i===Q.length-1){ans.cb({n:me.name||'',g:me.g,a:ans.a})}
+    ans.a[qi]=parseInt(e.getAttribute('data-o'),10);
+    if(typeof MB!=='undefined'&&MB.ok&&MB.on)livePing(i+1,qlen());
+    if(i===qlen()-1){ans.cb({n:me.name||'',g:me.g,a:ans.a})}
     else{ans.i++;qAskQ()}
   });
   on('#pv',function(){ans.i--;qAskQ()});
 }
 function mineStart(){
+  QI=null;
   render(top()+tabs('m')+'<h2>الأول، عرّفني بيك</h2><p class="mute">'+ar(Q.length)+' سؤال عن نفسك، كل واحد فيه '+ar(4)+' اختيارات. تختار إجابتك، والتاني يخمّنها، واللعبة هي اللي بتحسب نسبة التشابه بينكم في الآخر.</p>'+whoBlock()+'<button class="btn" id="go">يلا نبدأ</button>');
   wireGo();wireWho();
   on('#go',function(){if(!readWho())return;qAsk(mineDone)});
@@ -270,7 +275,7 @@ function mineDone(r){
 var G={d:null,i:0,g:[],ord:[],cb:null};
 function qGuess(d,cb){
   G={d:d,i:0,g:[],ord:[],cb:cb};
-  d.a.forEach(function(x,i){if(x!=null)G.ord.push(i)});
+  d.a.forEach(function(x,i){if(x!=null&&(!QI||QI.indexOf(i)>-1))G.ord.push(i)});
   qGuessQ();
 }
 function qGuessQ(){
@@ -288,6 +293,7 @@ function qGuessQ(){
   on('#pv',function(){G.i--;qGuessQ()});
 }
 function guessIntro(data){
+  QI=null;
   G={d:data,i:0,g:[],ord:[],cb:null};
   data.a.forEach(function(x,i){if(x!=null)G.ord.push(i)});
   render(top('home')+'<div class="hero"><i class="ic ic-sparkle"></i></div><h2 style="text-align:center">'+esc(data.n)+' جاوب'+s('','ت',data.g)+' عن نفس'+s('ه','ها',data.g)+'</h2>'+
@@ -321,7 +327,7 @@ function summary(d,r,url,mine){
   (sc.ok.length?'<div class="sec g"><h3><i class="ic ic-check"></i> حاجات عرفتها صح</h3>'+sc.ok.map(row).join('')+'</div>':'')+
   (sc.bad.length?'<div class="sec t"><h3><i class="ic ic-chat"></i> حاجات خمّنتها غلط</h3><p class="mute">مش مشكلة، دي أول حاجة تتكلموا فيها.</p>'+sc.bad.map(row).join('')+'</div>':'')+
   (mine?'<button class="btn" id="sh">ابعت النتيجة ل'+esc(d.n)+'</button><button class="btn alt" id="cp">انسخ لينك النتيجة</button>':'')+
-  '<button class="btn alt" data-go="#/cards">كروت الكلام <i class="ic ic-cards"></i></button><button class="btn ghost" data-go="home">الرئيسية</button>');
+  roomBtn()+'<button class="btn alt" data-go="#/cards">كروت الكلام <i class="ic ic-cards"></i></button><button class="btn ghost" data-go="home">الرئيسية</button>');
   wireGo();
   if(mine){on('#sh',function(){share(url,'خلصت أخمّن! شوف نسبتنا')});on('#cp',function(){copy(url)})}
 }
@@ -445,18 +451,19 @@ function testHome(){
 function tabs(a){return '<div class="chips"><button data-go="home" class="'+(a==='t'?'on':'')+'">الاختبارات</button><button data-go="#/cards" class="'+(a==='c'?'on':'')+'">كروت الكلام</button><button data-go="#/mine" class="'+(a==='m'?'on':'')+'">قد إيه تعرفني</button></div>'}
 var TS={id:'',i:0,pick:[],partner:null};
 function testStart(id,partner){
-  TS={id:id,i:0,pick:[],partner:partner||null};var t=T[id];
+  TS={id:id,i:0,pick:[],partner:partner||null,pairs:null};var t=T[id];
+  if(MB.on&&t.pairs&&t.pairs.length>14)TS.pairs=spread(t.pairs,12);
   render(top('home')+'<div class="hero">'+t.emoji+'</div><h2 style="text-align:center">'+t.title+'</h2>'+
   (partner?'<p class="mute" style="text-align:center">'+esc(partner.n)+' عمل'+s('','ت',partner.g)+' الاختبار ده. دورك دلوقتي، وبعدها تشوفوا الفرق.</p>':'<p class="mute" style="text-align:center">'+t.desc+' مفيش إجابة غلط.</p>')+whoBlock()+'<button class="btn" id="go">يلا</button>');
   wireGo();wireWho();on('#go',function(){if(!readWho())return;testQ()});
 }
 function testQ(){
-  var t=TS,d=T[t.id],i=t.i;livePing(i+1,d.pairs?d.pairs.length:d.sc.length);var _u=0,n=d.pairs?d.pairs.length:d.sc.length;
+  var t=TS,d=T[t.id],i=t.i,PS=t.pairs||d.pairs;livePing(i+1,PS?PS.length:d.sc.length);var _u=0,n=PS?PS.length:d.sc.length;
   var opts;
-  if(d.pairs){opts=d.pairs[i].slice();if(i%2)opts.reverse();opts=opts.map(function(o){return {k:o[0],x:o[1]}})}
+  if(PS){opts=PS[i].slice();if(i%2)opts.reverse();opts=opts.map(function(o){return {k:o[0],x:o[1]}})}
   else{var e=d.sc[i][1];opts=e.map(function(x,k){return {k:(x instanceof Array?x[0]:k),x:(x instanceof Array?x[1]:x)}});var r=i%4;opts=opts.slice(r).concat(opts.slice(0,r))}
   render(top('home')+'<div class="bar"><i style="width:'+(i/n*100)+'%"></i></div><p class="mute">'+(i+1)+' من '+n+'</p>'+
-  '<div class="q">'+(d.pairs?esc(d.prompt||'أنهي أقرب ليك؟'):esc(fx(d.sc[i][0]))+'<br><span class="mute">اختار الأقرب ليك:</span>')+'</div>'+
+  '<div class="q">'+(PS?esc(d.prompt||'أنهي أقرب ليك؟'):esc(fx(d.sc[i][0]))+'<br><span class="mute">اختار الأقرب ليك:</span>')+'</div>'+
   opts.map(function(o){return '<button class="tile" data-k="'+o.k+'" style="margin:8px 0"><b style="font-size:18px;margin:0">'+esc(fx(o.x))+'</b></button>'}).join(''));
   onAll('[data-k]',function(e){t.pick[i]=parseInt(e.getAttribute('data-k'),10);if(i===n-1)testDone();else{t.i++;testQ()}});
 }
@@ -513,7 +520,7 @@ function compareView(id,a,b,url,mine){
   '<div class="sec g"><h3>'+(d.weak?'إيه اللي تعملوه في الحاجات دي':'إزاي بتقدروا تتعاملوا مع الفرق')+'</h3>'+lines.join('')+'</div>'+
   rankHTML(id,a.s,a.n)+rankHTML(id,b.s,b.n)+
   (mine?'<button class="btn" id="sh">ابعت المقارنة ل'+nm(a)+'</button><button class="btn alt" id="cp">انسخ لينك المقارنة</button><textarea class="link" readonly id="lk">'+esc(url)+'</textarea>':'')+
-  '<button class="btn alt" data-go="home">اختبار تاني</button>');
+  roomBtn()+'<button class="btn ghost" data-go="home">الرئيسية</button>');
   wireGo();
   if(mine){on('#sh',function(){share(url,'خلصت الاختبار. دي المقارنة بينا')});on('#cp',function(){copy(url)})}
 }
@@ -707,7 +714,7 @@ function agreeCompare(a,b,url,mine){
   (diff.length?'<div class="sec t"><h3><i class="ic ic-chat"></i> حاجات رأيكم فيها مختلف</h3><p class="mute">مش غلط ولا صح. واحد حاسس إنكم متفقين والتاني محتاج يتكلم. دي أحسن حاجات تبدأوا بيها.</p>'+diff.map(function(i){return item(i)}).join('')+'</div>':'<div class="sec g"><h3>مفيش حاجة رأيكم فيها مختلف</h3></div>')+
   (both.length?'<div class="sec"><h3>الاتنين محتاجين يتكلموا فيها</h3>'+both.map(function(i){return item(i,true)}).join('')+'</div>':'')+
   (mine?'<button class="btn" id="sh">ابعت النتيجة لـ'.replace('لـ','ل')+esc(a.n)+'</button><button class="btn alt" id="cp">انسخ لينك النتيجة</button><textarea class="link" readonly id="lk">'+esc(url)+'</textarea>':'')+
-  '<button class="btn alt" data-go="home">الاختبارات</button>');
+  roomBtn()+'<button class="btn ghost" data-go="home">الرئيسية</button>');
   wireGo();
   if(mine){on('#sh',function(){share(url,'خلصت. دي الاتفاقات بينا')});on('#cp',function(){copy(url)})}
 }
@@ -858,7 +865,7 @@ function knResult(a,b,url,mine){
   (wextra.length?'<div class="sec t"><h3>حاجات خمّنتها و'+s('هو','هي',a.g)+' مش '+s('شايفها','شايفاها',a.g)+'</h3>'+wextra.map(function(i){return W(i,b)}).join('')+'<p class="mute">ده مش خطأ في التخمين، ده كلام يستاهل تقعدوا فيه.</p></div>':'')+
   (srows?'<div class="sec g"><h3><i class="ic ic-check"></i> الأغاني</h3>'+srows+'</div>':'')+
   (mine?'<button class="btn" id="sh">ابعت النتيجة ل'+esc(a.n)+'</button><button class="btn alt" id="cp">انسخ لينك النتيجة</button>':'')+
-  '<button class="btn ghost" data-go="home">الرئيسية</button>');
+  roomBtn()+'<button class="btn ghost" data-go="home">الرئيسية</button>');
   wireGo();
   if(mine){on('#sh',function(){share(url,'خمّنت حاجاتك وأغانيك. شوف النتيجة')});on('#cp',function(){copy(url)})}
 }
@@ -872,6 +879,7 @@ function liveAnswer(tid,r){
   wireGo();
 }
 function liveQnIntro(){
+  QI=spread(Q.map(function(_,i){return i}),12);
   render(top('home')+'<div class="hero"><i class="ic ic-sparkle"></i></div><h2 style="text-align:center">قد إيه تعرفني</h2>'+
   '<p class="mute" style="text-align:center">إنت اللي هتجاوب الأول، والتاني يخمّن إجاباتك. النتيجة تظهر لكم الاتنين هنا.</p>'+whoBlock()+'<button class="btn" id="go">يلا نبدأ</button>');
   wireGo();wireWho();
@@ -881,6 +889,7 @@ function liveKnIntro(){
   knForm('خمّن عني','إنت اللي هتختار حاجاتك وأغانيك، والتاني يخمّن. النتيجة تظهر لكم الاتنين هنا.',{guess:false},function(r){liveAnswer('kn',r)});
 }
 function liveGuessIntro(st){
+  QI=spread(Q.map(function(_,i){return i}),12);
   var d=st.ans;
   render(top('home')+'<div class="hero"><i class="ic ic-sparkle"></i></div><h2 style="text-align:center">'+esc(d.n||'التاني')+' جاوب. دورك تخمّن</h2>'+
   '<p class="mute" style="text-align:center">اختار اللي تتوقع إنه اختاره، وفي الآخر هتشوفوا النتيجة سوا.</p>'+whoBlock()+'<button class="btn" id="go">يلا أخمّن</button>');
@@ -928,6 +937,172 @@ function showLiveResult(tid,d,v){
   else knResult(d,v,'',false);
 }
 
+/* ---------- مايك الغرفة: زرار كلام (push to talk) ---------- */
+var VT={rec:null,chunks:[],stream:null,timer:null,t0:0,max:10,buf:{},audio:null};
+function spread(arr,k){if(arr.length<=k)return arr.slice();var out=[];for(var i=0;i<k;i++)out.push(arr[Math.round(i*(arr.length-1)/(k-1))]);return out}
+function pttEnsure(){
+  if(document.getElementById('ptt'))return;
+  var b=document.createElement('button');
+  b.id='ptt';b.type='button';b.setAttribute('aria-label','زرار الكلام');
+  b.style.cssText='position:fixed;left:12px;bottom:14px;z-index:9998;width:58px;height:58px;border-radius:50%;border:1px solid rgba(217,196,139,.55);background:#1d1733;color:#f3e9d2;font-size:24px;line-height:1;display:none;box-shadow:0 6px 18px rgba(0,0,0,.45);cursor:pointer;padding:0';
+  b.innerHTML='🎙️';
+  b.addEventListener('click',pttTap);
+  document.body.appendChild(b);
+  var p=document.createElement('div');
+  p.id='vmp';
+  p.style.cssText='position:fixed;left:12px;right:12px;bottom:84px;z-index:9997;display:none;flex-direction:column;gap:6px';
+  document.body.appendChild(p);
+}
+function pttPos(){
+  var b=document.getElementById('ptt');if(!b)return;
+  var base=(typeof NP!=='undefined'&&NP.cur)?236:14;
+  b.style.bottom=base+'px';
+  var l=document.getElementById('pttlbl');if(l)l.style.bottom=base+'px';
+  var p=document.getElementById('vmp');if(p)p.style.bottom=(base+66)+'px';
+}
+function pttShow(on){
+  pttEnsure();var b=document.getElementById('ptt');if(!b)return;
+  b.style.display=on?'block':'none';
+  if(!on){
+    var p=document.getElementById('vmp');if(p){p.style.display='none';p.innerHTML=''}
+    var l=document.getElementById('pttlbl');if(l)l.style.display='none';
+    pttState('idle');
+  }
+  else pttPos();
+}
+function pttState(m,s){
+  var b=document.getElementById('ptt');if(!b)return;
+  if(m==='rec'){b.style.background='#8e2f3f';b.innerHTML='⏹'}
+  else if(m==='send'){b.innerHTML='…';b.style.background='#1d1733'}
+  else{b.style.background='#1d1733';b.innerHTML='🎙️'}
+  var l=document.getElementById('pttlbl');
+  if(!l){l=document.createElement('div');l.id='pttlbl';l.style.cssText='position:fixed;z-index:9998;left:80px;font-size:12px;color:#f3e9d2;background:rgba(21,17,41,.94);border:1px solid rgba(217,196,139,.35);padding:6px 10px;border-radius:12px;display:none;max-width:70vw';document.body.appendChild(l)}
+  l.style.bottom=b.style.bottom;
+  if(m==='rec'){l.style.display='block';l.textContent='بسجّل… '+ar(s||0)+' ثانية. دوس توقف وتبعتها.'}
+  else if(m==='send'){l.style.display='block';l.textContent='بيبعت…'}
+  else l.style.display='none';
+}
+function pttMime(){
+  if(!window.MediaRecorder)return '';
+  var list=['audio/mp4','audio/webm;codecs=opus','audio/webm','audio/ogg;codecs=opus'];
+  for(var i=0;i<list.length;i++){try{if(MediaRecorder.isTypeSupported(list[i]))return list[i]}catch(e){}}
+  return '';
+}
+function pttTap(){if(VT.rec)pttStop();else pttStart()}
+function pttStart(){
+  if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){toast('المتصفح ده مش بيسجل صوت');return}
+  if(!MB.ok){toast('الغرفة مش متصلة دلوقتي');return}
+  pttState('send');
+  navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,channelCount:1}}).then(function(st){
+    VT.stream=st;VT.chunks=[];
+    var mime=pttMime();
+    try{VT.rec=mime?new MediaRecorder(st,{mimeType:mime,audioBitsPerSecond:32000}):new MediaRecorder(st)}
+    catch(e){try{VT.rec=new MediaRecorder(st)}catch(e2){toast('التسجيل مش شغال على المتصفح ده');pttState('idle');return}}
+    VT.rec.ondataavailable=function(e){if(e.data&&e.data.size)VT.chunks.push(e.data)};
+    VT.rec.onstop=pttDone;
+    VT.rec.start();
+    VT.t0=Date.now();
+    pttState('rec',0);
+    VT.timer=setInterval(function(){
+      var s=Math.floor((Date.now()-VT.t0)/1000);
+      pttState('rec',s);
+      if(s>=VT.max)pttStop();
+    },400);
+  },function(){toast('مش قادر أفتح المايك. لازم تسمح للصفحة بالمايك.');pttState('idle')});
+}
+function pttStop(){
+  if(VT.timer){clearInterval(VT.timer);VT.timer=null}
+  try{if(VT.rec&&VT.rec.state!=='inactive')VT.rec.stop()}catch(e){}
+  if(VT.stream){try{VT.stream.getTracks().forEach(function(t){t.stop()})}catch(e){}VT.stream=null}
+}
+function pttDone(){
+  var dur=Math.max(1,Math.round((Date.now()-VT.t0)/1000));
+  var blob=new Blob(VT.chunks,{type:(VT.rec&&VT.rec.mimeType)||'audio/webm'});
+  VT.rec=null;VT.chunks=[];
+  pttState('send');
+  blob.arrayBuffer().then(function(ab){
+    var AC=window.AudioContext||window.webkitAudioContext;
+    return new AC().decodeAudioData(ab);
+  }).then(function(buf){
+    return {b64:wavB64(buf),t:'wav'};
+  },function(){return null}).then(function(res){
+    if(!res){
+      return blob.arrayBuffer().then(function(ab){
+        var u=new Uint8Array(ab),s='',CH=0x8000;
+        for(var k=0;k<u.length;k+=CH)s+=String.fromCharCode.apply(null,u.subarray(k,k+CH));
+        return {b64:btoa(s),t:(blob.type||'audio/webm')};
+      });
+    }
+    return res;
+  }).then(function(res){
+    var id='v'+Math.random().toString(36).slice(2,8),SZ=50000;
+    var parts=Math.ceil(res.b64.length/SZ);
+    for(var i=0;i<parts;i++)mbPub({k:'vm',f:MB.id,id:id,i:i,n:parts,d:dur,t:res.t,m:res.b64.slice(i*SZ,(i+1)*SZ)},false);
+    pttState('idle');
+    vmRow({d:dur,mine:true});
+  },function(){pttState('idle');toast('التسجيل مش نافع، جرّب تاني')});
+}
+function wavB64(buf){
+  var sr=buf.sampleRate,src=buf.getChannelData(0);
+  if(buf.numberOfChannels>1){
+    var s2=buf.getChannelData(1),m=new Float32Array(src.length);
+    for(var q=0;q<src.length;q++)m[q]=(src[q]+s2[q])/2;
+    src=m;
+  }
+  var target=8000,ratio=sr/target,n=Math.max(1,Math.floor(src.length/ratio)),step=Math.max(1,Math.floor(ratio));
+  var out=new Int16Array(n);
+  for(var i=0;i<n;i++){
+    var a=Math.floor(i*ratio),b=Math.min(src.length,a+step),sum=0,c=0;
+    for(var j=a;j<b;j++){sum+=src[j];c++}
+    var v=c?sum/c:0;
+    if(v>1)v=1;if(v<-1)v=-1;
+    out[i]=v<0?v*0x8000:v*0x7fff;
+  }
+  var hdr=new ArrayBuffer(44),dv=new DataView(hdr);
+  function w(o,str){for(var i2=0;i2<str.length;i2++)dv.setUint8(o+i2,str.charCodeAt(i2))}
+  w(0,'RIFF');dv.setUint32(4,36+out.byteLength,true);w(8,'WAVE');w(12,'fmt ');
+  dv.setUint32(16,16,true);dv.setUint16(20,1,true);dv.setUint16(22,1,true);
+  dv.setUint32(24,target,true);dv.setUint32(28,target*2,true);dv.setUint16(32,2,true);dv.setUint16(34,16,true);
+  w(36,'data');dv.setUint32(40,out.byteLength,true);
+  var bytes=new Uint8Array(44+out.byteLength);
+  bytes.set(new Uint8Array(hdr),0);bytes.set(new Uint8Array(out.buffer),44);
+  var str='',CH=0x8000;
+  for(var k=0;k<bytes.length;k+=CH)str+=String.fromCharCode.apply(null,bytes.subarray(k,k+CH));
+  return btoa(str);
+}
+function vmOn(m){
+  if(m.f===MB.id)return;
+  var b=VT.buf[m.id]||(VT.buf[m.id]={n:m.n,parts:{},d:m.d,t:m.t,from:(MB.other&&MB.other.n)||'التاني'});
+  b.parts[m.i]=m.m;
+  if(Object.keys(b.parts).length<b.n)return;
+  var b64='';for(var i=0;i<b.n;i++)b64+=b.parts[i]||'';
+  delete VT.buf[m.id];
+  try{
+    var u=b64d(b64);
+    var blob=new Blob([u],{type:(b.t==='wav'?'audio/wav':(b.t||'audio/webm'))});
+    vmRow({from:b.from,d:m.d,url:URL.createObjectURL(blob)},false);
+  }catch(e){toast('وصل صوت مش قادر أفتحه')}
+}
+function vmRow(o,mine){
+  pttEnsure();
+  var p=document.getElementById('vmp');if(!p)return;
+  p.style.display='flex';
+  var row=document.createElement('button');
+  row.type='button';
+  row.style.cssText='display:flex;gap:8px;align-items:center;text-align:right;direction:rtl;background:rgba(21,17,41,.96);border:1px solid rgba(217,196,139,.4);color:#f3e9d2;border-radius:14px;padding:10px 12px;font-size:14px;font-family:inherit;cursor:pointer;width:100%';
+  row.innerHTML='<span style="font-size:18px">'+(mine?'✅':'🔊')+'</span><span style="flex:1">'+(mine?'بعتت صوت · ':'صوت من '+esc(o.from)+' · ')+ar(o.d)+' ثانية</span>'+(mine?'':'<span style="font-size:12px;color:#d9c48b">شغّله</span>');
+  if(!mine&&o.url)row.addEventListener('click',function(){vmPlay(o.url)});
+  p.insertBefore(row,p.firstChild);
+  while(p.children.length>3)p.removeChild(p.lastChild);
+  pttPos();
+  if(!mine&&o.url)vmPlay(o.url);
+  setTimeout(function(){try{row.parentNode&&row.parentNode.removeChild(row)}catch(e){};var q=document.getElementById('vmp');if(q&&!q.children.length)q.style.display='none'},120000);
+}
+function vmPlay(url){
+  try{if(VT.audio)VT.audio.pause()}catch(e){}
+  try{VT.audio=new Audio(url);var pr=VT.audio.play();if(pr&&pr.catch)pr.catch(function(){})}catch(e){}
+}
+
 /* ---------- المباشر: غرفة على بروكر عام + تشفير ---------- */
 var MB={urls:['wss://broker.emqx.io:8084/mqtt','wss://broker.hivemq.com:8884/mqtt','wss://test.mosquitto.org:8081/mqtt'],
  ws:null,ok:false,code:'',topic:'',key:null,id:'',hostId:'',state:null,tid:'',mine:null,other:null,on:false,shown:false,dead:false,picking:false,keep:null,tries:0};
@@ -968,7 +1143,7 @@ function mbDec(str){
 }
 function mbReset(){
   MB.dead=true;try{if(MB.ws)MB.ws.close()}catch(e){}
-  MB.ws=null;MB.ok=false;MB.on=false;MB.state=null;MB.tid='';MB.mine=null;MB.other=null;MB.shown=false;MB.picking=false;MB.code='';MB.topic='';MB.key=null;MB.hostId='';MB.tries=0;MB.ready=false;MB.answering=false;MB.guessing=false;MB.waiting=false;MB.ans=null;
+  MB.ws=null;MB.ok=false;MB.on=false;MB.state=null;MB.tid='';MB.mine=null;MB.other=null;MB.shown=false;MB.picking=false;MB.code='';MB.topic='';MB.key=null;MB.hostId='';MB.tries=0;MB.ready=false;MB.answering=false;MB.guessing=false;MB.waiting=false;MB.ans=null;pttShow(false);
 }
 function mbFail(msg){
   render(top('home')+'<div class="hero"><i class="ic ic-signal"></i></div><h2 style="text-align:center">الغرفة مش متاحة دلوقتي</h2>'+
@@ -1017,6 +1192,7 @@ function mbHandle(msg){
     return;
   }
   if(msg.k==='chans'){if(msg.f===MB.id)return;if(msg.ok){RC.other++;chRaceLose()}return}
+  if(msg.k==='vm'){vmOn(msg);return}
 }
 function mbRoom(st){
   if(!st||st.k!=='room')return;
@@ -1061,6 +1237,7 @@ function mbHost(){
     mbConnect(function(){
       mbSub();
       mbPub({k:'room',host:MB.hostId,tid:'',a:null,b:null},true);
+      pttShow(true);
       mbHostReady();
     });
   },function(){mbFail('المتصفح مش بيسمح بالتشفير. جرّبوا متصفح تاني.')});
@@ -1081,6 +1258,7 @@ function mbJoinWith(raw){
     MB.key=k;
     mbConnect(function(){
       mbSub();
+      pttShow(true);
       mbPub({k:'hello',f:MB.id,n:me.name||'',g:me.g||''},false);
       setTimeout(function(){if(!MB.state&&!MB.dead)mbFail('مفيش غرفة بالكود ده. اتأكد من الكود كله، أو اطلب كود جديد.')},8000);
     });
@@ -1097,6 +1275,7 @@ function mbPick(){
   '<button class="tile" data-t="mem"><b>🗝️ تحدي الذكريات</b><span>فاكر أول مرة؟ شوفوا مين فاكر التفاصيل.</span></button>'+
   '<button class="tile" data-t="fill"><b>✏️ تحدي التكميل</b><span>كمّلوا الجمل وشوفوا اتفقتوا في كام واحدة.</span></button>'+
   '<button class="tile" data-t="song"><b>🎵 أغنية عشوائية</b><span>أغنية تختارها اللعبة وتشتغل عندكم الاتنين.</span></button>'+
+  '<div class="sec" style="margin-top:10px"><h3><i class="ic ic-signal"></i> المايك</h3><p class="mute" style="margin:0">فيه زرار مايك تحت على الشمال. دوس عليه، اتكلم لحد ١٠ ثواني، ودوس تاني عشان تبعتها. التاني يلاقيها صوت جوّه اللعبة ويسمعها.</p></div>'+
   '<p class="mute" style="text-align:center;font-size:14px">كود الغرفة: <span style="direction:ltr;display:inline-block">'+esc(mbFmt(MB.code))+'</span></p>');
   wireGo();
   onAll('[data-t]',function(e){
@@ -1107,6 +1286,7 @@ function mbPick(){
 }
 function liveStart(id){
   MB.on=true;MB.picking=false;MB.tid=id;MB.mine=null;MB.shown=false;
+  if(id!=='qn')QI=null;
   if(id==='ag')agreeIntro(null);
   else if(id==='qn'){MB.answering=true;liveQnIntro()}
   else if(id==='kn'){MB.answering=true;liveKnIntro()}
@@ -1256,7 +1436,7 @@ function chRaceEnd(){
   var w=RC.my>RC.other?'كسبت الجولة!':(RC.my<RC.other?'التاني كسب الجولة':'تعادل');
   render(top('home')+'<div class="hero"><i class="ic ic-sparkle"></i></div><h2 style="text-align:center">'+w+'</h2>'+
   '<div class="sec" style="text-align:center"><h3 style="margin:0">أنت '+ar(RC.my)+' · '+esc((MB.other&&MB.other.n)||'التاني')+' '+ar(RC.other)+'</h3></div>'+
-  '<button class="btn" id="ag">جولة تانية</button><button class="btn ghost" data-go="home">الرئيسية</button>');
+  '<button class="btn" id="ag">جولة تانية</button>'+roomBtn()+'<button class="btn ghost" data-go="home">الرئيسية</button>');
   wireGo();
   on('#ag',function(){RC={i:0,my:0,other:0};var r=chNewRound(0);mbPub({k:'ch',f:MB.id,g:'race',i:0,r:r},true);chRaceRound(r,0)});
 }
@@ -1325,7 +1505,7 @@ function chCompare(kind,a,b){
   render(top('home')+'<div class="hero"><i class="ic ic-heart"></i></div><h2 style="text-align:center">'+esc(a.n)+' و'+esc(b.n)+'</h2>'+
   '<div class="sec" style="text-align:center"><h3 style="margin:0">اتفقتوا في</h3><div style="font-size:44px;font-weight:800;color:var(--gold)">'+ar(same)+' من '+ar(set.length)+'</div>'+
   '<p class="mute">'+(same===set.length?'نفس التفاصيل بالظبط.':'الاختلاف مش مشكلة، ده أول حاجة تتكلموا فيها.')+'</p></div>'+
-  '<div class="sec">'+rows+'</div><button class="btn ghost" data-go="home">الرئيسية</button>');
+  '<div class="sec">'+rows+'</div>'+roomBtn()+'<button class="btn ghost" data-go="home">الرئيسية</button>');
   wireGo();
 }
 /* --- أغنية عشوائية على يوتيوب --- */
@@ -1378,7 +1558,7 @@ function npEnsure(){
 function npStop(){
   try{if(NP.player&&NP.player.stopVideo)NP.player.stopVideo()}catch(e){}
   if(NP.el)NP.el.style.display='none';
-  NP.cur=null;document.body.style.paddingBottom='0';
+  NP.cur=null;document.body.style.paddingBottom='0';pttPos();
 }
 function npPlay(id,title){
   var d=npEnsure();
@@ -1386,7 +1566,7 @@ function npPlay(id,title){
   d.querySelector('#npt').textContent=title;
   d.querySelector('#npo').href='https://www.youtube.com/watch?v='+encodeURIComponent(id);
   document.body.style.paddingBottom='225px';
-  NP.cur={y:id,t:title};
+  NP.cur={y:id,t:title};pttPos();
   chYtApi(function(){
     if(NP.player&&NP.player.loadVideoById){try{NP.player.loadVideoById(id);return}catch(e){}}
     var box=d.querySelector('#npv');
@@ -1426,6 +1606,7 @@ function route(){
   if(m=h.match(/^#\/song$/))return chSongHome();
   if(m=h.match(/^#\/mem=(.+)$/))return dec(m[1]).then(function(d){CHP=d;chStart('mem')},function(){toast('اللينك ناقص أو مقطوع');home()});
   if(m=h.match(/^#\/fill=(.+)$/))return dec(m[1]).then(function(d){CHP=d;chStart('fill')},function(){toast('اللينك ناقص أو مقطوع');home()});
+  if(h==='#/room'){if(MB.code&&MB.ok)return mbPick();return liveHome()}
   if(h.indexOf('#/live')===0)return liveHome();
   if(h.indexOf('#/agree')===0)return agreeHome();
   if(h.indexOf('#/mine')===0)return mineStart();
