@@ -198,7 +198,7 @@ function whoBlock(){
 function wireWho(){
   onAll('[data-g]',function(e){me.g=e.getAttribute('data-g');[].forEach.call(app.querySelectorAll('[data-g]'),function(b){b.classList.toggle('on',b===e)})});
 }
-function readWho(){var n=(app.querySelector('#nm').value||'').trim();if(!n||!me.g){toast('اكتب اسمك واختار');return false}me.name=n;ls.set('cg_name',n);ls.set('cg_g',me.g);if(typeof LV!=='undefined'&&LV.conn&&LV.conn.open)try{LV.conn.send({k:'hello',n:me.name,g:me.g})}catch(e){}return true}
+function readWho(){var n=(app.querySelector('#nm').value||'').trim();if(!n||!me.g){toast('اكتب اسمك واختار');return false}me.name=n;ls.set('cg_name',n);ls.set('cg_g',me.g);if(typeof MB!=='undefined'&&MB.ok&&MB.on)mbPub({k:'hello',n:me.name,g:me.g},false);return true}
 
 function home(){testHome()}
 
@@ -420,7 +420,7 @@ function rankHTML(id,sc,who){
 function testDone(){
   var t=TS,sc=tcFrom(t.id,t.pick),d=T[t.id];
   var mineObj={n:me.name,g:me.g,s:sc};
-  if(LV.on){liveFinish(mineObj);return}
+  if(MB.on){liveFinish(mineObj);return}
   if(t.partner){
     enc({t:t.id,a:t.partner,b:mineObj}).then(function(code){
       var url=base()+'#/cmp='+code;compareView(t.id,t.partner,mineObj,url,true);
@@ -630,7 +630,7 @@ function agreeQ(){
 function mstr(a){return a.map(function(x){return x?1:0}).join('')}
 function agreeDone(){
   var mine={n:me.name,g:me.g,m:mstr(AG.m)};
-  if(LV.on){liveFinish(mine);return}
+  if(MB.on){liveFinish(mine);return}
   if(AG.partner){
     enc({t:'ag',a:AG.partner,b:mine}).then(function(code){agreeCompare(AG.partner,mine,base()+'#/cmp='+code,true)});return;
   }
