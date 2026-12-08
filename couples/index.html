@@ -197,6 +197,25 @@ function readWho(){var n=(app.querySelector('#nm').value||'').trim();if(!n||!me.
 
 function home(){testHome()}
 
+Q=Q.concat([
+{q:'إيه أحلى حاجة حد قالهالك الفترة اللي فاتت؟',a:function(n,ag){return 'إيه أحلى حاجة اتقالت ل'+n+' الفترة اللي فاتت؟'},
+ o:['كلمة تقدير على حاجة عملتها','إنه فخور بيك','إنه بيحبك','إنه فاهمك من غير كلام']},
+{q:'لما تحتاج حد، بتطلب ولا بتستنى؟',a:function(n,ag){return 'لما '+n+' '+s('يحتاج','تحتاج',ag)+' حد، '+s('بيطلب','بتطلب',ag)+' ولا '+s('بيستنى','بتستني',ag)+'؟'},
+ o:['أطلب على طول','ألمّح وأستنى','أسكت خالص','أحاول أحلها لوحدي الأول']},
+{q:'إيه الحاجة اللي بتخليك تتخانق فعلاً؟',a:function(n,ag){return 'إيه الحاجة اللي بتخلي '+n+' '+s('يتخانق','تتخانق',ag)+' فعلاً؟'},
+ o:['الكلام الحاد','الإهمال والسكوت','إن حد يقرر عني','إن حد ميفهمنيش']},
+{q:'إيه اللي بيعمله اللي جنبك وبيخليك تحس إنك مختار؟',a:function(n,ag){return 'إيه اللي '+s('بيعملها','بتعملها',ag)+' '+n+' وبتخليه '+s('يحس','تحس',ag)+' '+s('إنه مختار','إنها مختارة',ag)+'؟'},
+ o:['يفتكرني في تفاصيل صغيرة','يقوليها بالكلام','يفضل جنبي في الوحش','يعمل حاجة من غير ما أطلب']},
+{q:'إيه أكتر حاجة نفسك تتغير في يومك؟',a:function(n,ag){return 'إيه أكتر حاجة نفس '+n+' '+s('يتغير','تتغير',ag)+' في يوم'+s('ه','ها',ag)+'؟'},
+ o:['أرتاح أكتر','أقعد وقت أطول مع اللي بحبهم','أعمل حاجة بحبها','أقلق أقل']},
+{q:'لما بتغلط، بتعمل إيه؟',a:function(n,ag){return 'لما '+n+' '+s('بيغلط','بتغلط',ag)+'، '+s('بيعمل','بتعمل',ag)+' إيه؟'},
+ o:['أعتذر على طول','أحاول أصلّح بالفعل','أستنى الجو يهدى','أبرر وبعدين أعتذر']},
+{q:'إيه الحاجة اللي بتحس إنها صعبة تقولها بالكلام؟',a:function(n,ag){return 'إيه الحاجة اللي '+n+' '+s('بيحس','بتحس',ag)+' إنها صعبة '+s('يقولها','تقولها',ag)+' بالكلام؟'},
+ o:['إني محتاجه','إني زعلان','إني خايف','إني بحب']},
+{q:'إيه أكتر حاجة بتحبها في العلاقة دلوقتي؟',a:function(n,ag){return 'إيه أكتر حاجة '+n+' '+s('بيحبها','بتحبها',ag)+' في العلاقة دلوقتي؟'},
+ o:['إني مرتاح معاه','إني بحس إني مختار','إننا بنكبر مع بعض','إننا بنتكلم في أي حاجة']}
+]);
+
 /* وضع ١: صاحب الإجابات — أسئلة بنتيجة */
 var ans={i:0,a:[],cb:null};
 function ar(n){return String(n).replace(/[0-9]/g,function(d){return '٠١٢٣٤٥٦٧٨٩'[d]})}
@@ -211,6 +230,7 @@ function qAskQ(){
   (i>0?'<button class="btn ghost" id="pv">السابق</button>':''));
   onAll('[data-o]',function(e){
     ans.a[i]=parseInt(e.getAttribute('data-o'),10);
+    if(typeof MB!=='undefined'&&MB.ok&&MB.on)livePing(i+1,Q.length);
     if(i===Q.length-1){ans.cb({n:me.name||'',g:me.g,a:ans.a})}
     else{ans.i++;qAskQ()}
   });
@@ -251,6 +271,7 @@ function qGuessQ(){
   (k>0?'<button class="btn ghost" id="pv">السابق</button>':''));
   onAll('[data-g2]',function(e){
     G.g[qi]=parseInt(e.getAttribute('data-g2'),10);
+    if(typeof MB!=='undefined'&&MB.ok&&MB.on)livePing(k+1,G.ord.length);
     if(k===G.ord.length-1){G.cb({n:me.name||'',g:me.g,v:G.g})}
     else{G.i++;qGuessQ()}
   });
@@ -337,32 +358,26 @@ function cards(id){
 
 /* ---------- الاختبارات ---------- */
 var T={};
-T.ll={title:'لغات الحب',emoji:'<i class="ic ic-heart"></i>',desc:'٢٠ سؤال، كل سؤال فيه اختيارين. اختار اللي يفرحك أكتر.',
+T.ll={title:'لغات الحب',emoji:'<i class="ic ic-heart"></i>',desc:'١٥ موقف، كل موقف فيه ٤ اختيارات. اختار اللي يفرحك أكتر، واللعبة تستنتج ترتيب لغات الحب عندك وتقارنه بالتاني.',norm:true,
  keys:['كلام التقدير','وقت من غير مشتتات','الهدايا','المساعدة','القرب'],
  mean:['تحس بالحب لما حد يقولك كلام حلو ويشكرك ويقدّرك.','تحس بالحب لما حد يدّيك وقته كله من غير موبايل ولا مقاطعة.','تحس بالحب لما حد يفتكرك بحاجة صغيرة، المهم إنه فكّر فيك.','تحس بالحب لما حد يشيل عنك حاجة أو يساعدك من غير ما تطلب.','تحس بالحب بالقرب: حضنة، إيد في إيد، قعدة جنب بعض.'],
  tip:['رسالة تقدير قصيرة كل يوم، وكلمة شكر على حاجة صغيرة.','ساعة كل يوم من غير موبايل، وسمعه كويس لما يحكي.','حاجة بسيطة من غير مناسبة: ورقة، أكلة بتحبها، حاجة شافها فافتكرك.','تسألوا بعض "أساعدك في إيه؟" وتعملوا الحاجة من غير ما تتطلب.','حضنة لما تتقابلوا، وفي المكالمات: "أنا جنبك" بدل ما نقفل بسرعة.'],
- q:'',
- pairs:[
- [[0,'حد يقولي كلام حلو عن حاجة عملتها'],[1,'حد يسيب كل حاجة ويقعد معايا ساعة']],
- [[3,'حد يشيل عني حاجة تقيلة من اللي عليا'],[0,'حد يقولي إنه فخور بيا']],
- [[1,'خروجة بيننا من غير موبايل خالص'],[2,'هدية صغيرة جاية من غير مناسبة']],
- [[4,'حضنة طويلة لما نتقابل'],[3,'حد يخلّصلي حاجة كانت تعباني']],
- [[2,'هدية اتختارت بعناية'],[0,'رسالة مكتوبة فيها بيحبني ليه']],
- [[1,'نقعد نتكلم ساعة من غير مقاطعة'],[4,'نقعد قريب من بعض وإحنا ساكتين']],
- [[3,'حد يعمل حاجة مفيدة من غير ما أطلب'],[2,'حد يجيبلي حاجة عشان افتكرني']],
- [[0,'كلمة تشجيع قبل حاجة مهمة'],[4,'إيد في إيد وإحنا ماشيين']],
- [[2,'أكلة بحبها تتجاب لي فجأة'],[1,'يوم كامل مع بعض من غير ارتباطات']],
- [[4,'حضنة لما أبقى تعبان'],[0,'حد يشكرني بكلام على تعبي']],
- [[1,'قعدة آخر اليوم نحكي فيها بتفاصيل'],[3,'حد يساعدني في حاجة متأخر عليها']],
- [[2,'هدية بسيطة تفكرني بيه'],[4,'حضنة من غير سبب']],
- [[3,'حد يرتبلي حاجة شاغلة بالي'],[0,'مدح قدام الناس']],
- [[4,'نقعد جنب بعض وإحنا بنتفرج على حاجة'],[1,'نقعد وش في وش ونتكلم']],
- [[0,'حد يقولي "كنت حلو/حلوة النهاردة"'],[2,'مفاجأة صغيرة على الباب']],
- [[2,'هدية مكتوب عليها جملة حلوة'],[3,'حد يوصلني أو يجيبلي حاجة محتاجها']],
- [[1,'حد يسمعني كويس من غير ما يرد بسرعة'],[3,'حد يقول "سيبها عليا"']],
- [[0,'كلمة حلوة في وقت صعب'],[1,'حد يقعد جنبي في وقت صعب']],
- [[4,'السلام بحضنة لما نتقابل'],[2,'حاجة بسيطة معمولة بإيد']],
- [[3,'حد يشاركني في حاجة تقيلة عليا'],[4,'نقعد قريب من بعض ساعة']]
+ sc:[
+ ['بعد يوم تقيل، إيه اللي يفرق معاك أكتر؟',[[0,'كلمة تطمّنك وتشكرك'],[1,'حد يسيب كل حاجة ويقعد معاك'],[3,'حد يخلّصلك حاجة كانت شاغلة بالك'],[4,'حضنة وقعدة قريبة']]],
+ ['في عيد ميلادك، إيه أحلى حاجة؟',[[2,'هدية مختارة بعناية'],[0,'رسالة مكتوبة فيها معنى'],[1,'يوم كامل مع بعض'],[4,'حضن وقعدة جنب بعض']]],
+ ['لما تكون متضايق من شغلك، إيه اللي يساعدك؟',[[3,'حد يساعدك في حاجة عملية'],[1,'حد يسمعك من غير مقاطعة'],[0,'حد يقولك إنك كفاية'],[4,'حد يقعد جنبك ويسكت']]],
+ ['إيه اللي بيفرق معاك أكتر في يوم عادي؟',[[0,'كلمة حلوة على حاجة صغيرة عملتها'],[3,'حد يشيل عنك حاجة'],[1,'حد يفتح معاك كلام حقيقي'],[2,'حاجة صغيرة جاية من غير مناسبة']]],
+ ['في خناقة، إيه اللي يهديك أكتر؟',[[4,'تقرب منك وتحضنك'],[0,'تقولك آسف وكلام يطمّن'],[1,'تقعد تسمعك للآخر'],[3,'تعمل حاجة تصلّح اللي حصل']]],
+ ['إيه أكتر حاجة بتحس إنها حب؟',[[1,'وقت من غير موبايل'],[2,'هدية فكرت فيها'],[3,'مساعدة من غير ما تطلب'],[0,'كلام تقدير قدام الناس']]],
+ ['لما تنجح في حاجة، نفسك في إيه؟',[[0,'حد يقولك إنه فخور بيك'],[1,'حد يحتفل معاك'],[4,'حضنة فرح'],[2,'هدية صغيرة تفضل معاك']]],
+ ['إيه اللي بتحسّه قلة اهتمام؟',[[1,'إنه يبقى معاك بالجسم بس مش معاك'],[0,'إنه ميقولش كلمة حلوة من زمان'],[3,'إنك تعمل كل حاجة لوحدك'],[4,'إنه ميقربش منك']]],
+ ['في يوم زحمة، إيه اللي يسعدك؟',[[3,'حد يخلصلك مشوار أو حاجة'],[0,'رسالة تقولك إنك في باله'],[1,'حد يفضى لك وقت'],[2,'حاجة حلوة تجيلك في الشغل']]],
+ ['لما تكون تعبان، إيه اللي بتحتاجه؟',[[4,'حضنة وطبطبة'],[3,'حد يشيل عنك حاجة'],[0,'كلمة تطمّن'],[1,'حد يقعد معاك من غير كلام كتير']]],
+ ['إيه أحلى حاجة في العلاقة بالنسبة لك؟',[[1,'الوقت اللي بتقعدوا فيه مع بعض'],[4,'القرب والحضن'],[0,'الكلام اللي بيطمّن'],[3,'إنكم تسندوا بعض عملياً']]],
+ ['لو حد عايز يقولك إنه بيحبك، إيه أحسن طريقة؟',[[0,'يقولها بالكلام'],[2,'يجيبلك حاجة'],[3,'يعمل حاجة تفيدك'],[1,'يدّيك وقته']]],
+ ['إيه اللي بيفرق معاك في المناسبات؟',[[4,'القرب واللمة'],[2,'الهدية'],[0,'الكلام الحلو قدام الناس'],[3,'إن حد يساعد في التجهيز']]],
+ ['لما بتبعدوا عن بعض شوية، إيه اللي بيرجّعك؟',[[0,'مكالمة فيها كلام حلو'],[1,'قعدة طويلة نتكلم'],[2,'هدية صغيرة تقول آسف'],[4,'حضنة أول ما نتقابل']]],
+ ['إيه اللي نفسك يتكرر أكتر؟',[[1,'وقت طويل مع بعض'],[4,'قرب وحضن'],[0,'كلام يطمّن كل يوم'],[3,'مساعدة وتخفيف حمل']]]
  ]};
 T.ap={title:'إزاي بتعتذر',emoji:'<i class="ic ic-heart"></i>',desc:'٦ مواقف. اختار الأقرب لك لما أنت اللي بتعتذر.',
  keys:['اعتذار مباشر بالكلام','إصلاح بالفعل','وقت وبعدين أجي بنفسي','الاعتراف بالمشاعر أول'],
@@ -444,6 +459,7 @@ function testDone(){
   });
 }
 function testLinkOnly(id,r){TS={id:id,i:0,pick:[],partner:null};var d=T[id];enc({t:id,n:r.n,g:r.g,s:r.s}).then(function(code){var url=base()+'#/t='+code;render(top()+'<div class="hero">'+d.emoji+'</div><h2 style="text-align:center">لينك '+d.title+'</h2>'+rankHTML(id,r.s,r.n)+'<button class="btn" id="sh">ابعت اللينك</button><button class="btn alt" id="cp">انسخ اللينك</button><textarea class="link" readonly id="lk">'+esc(url)+'</textarea>');on('#sh',function(){share(url,'عملت اختبار '+d.title)});on('#cp',function(){copy(url)})})}
+function simPct(a,b){var A=a.s||[],B=b.s||[];var ma=Math.max.apply(null,A)||1,mb=Math.max.apply(null,B)||1;var diff=0,tot=0;A.forEach(function(v,i){var x=v/ma,y=(B[i]||0)/mb;diff+=Math.abs(x-y);tot+=Math.max(x,y)});return tot?Math.round(100*(1-diff/tot)):0}
 function compareView(id,a,b,url,mine){
   var d=T[id],ra=rankOf(a.s),rb=rankOf(b.s),lines=[];
   function nm(x){return esc(x.n)}
@@ -463,7 +479,10 @@ function compareView(id,a,b,url,mine){
     '<div class="item"><div class="qq">أهم حاجة عند '+nm(a)+'</div>'+ta.map(function(k){return d.keys[k]}).join(' · ')+'</div>'+
     '<div class="item"><div class="qq">أهم حاجة عند '+nm(b)+'</div>'+tb.map(function(k){return d.keys[k]}).join(' · ')+'</div></div>';
   }
-  render(top()+'<div class="hero">'+d.emoji+'</div><h2 style="text-align:center">'+d.title+': '+nm(a)+' و'+nm(b)+'</h2>'+sh+
+  var sp=simPct(a,b);
+  var spTop=(ra[0]===rb[0])?'أقرب حاجة للاتنين: <b>'+d.keys[ra[0]]+'</b>':'أهم حاجة عند '+nm(a)+': <b>'+d.keys[ra[0]]+'</b> · وعند '+nm(b)+': <b>'+d.keys[rb[0]]+'</b>';
+  render(top()+'<div class="hero">'+d.emoji+'</div><h2 style="text-align:center">'+d.title+': '+nm(a)+' و'+nm(b)+'</h2>'+
+  '<div class="sec" style="text-align:center"><h3 style="margin:0">'+((d.weak||d.shared)?'قد إيه إجاباتكم قريبة':'نسبة التشابه')+'</h3><div style="font-size:44px;font-weight:800;color:var(--gold);line-height:1.2">'+ar(sp)+'٪</div><p class="mute" style="margin:6px 0 0">'+spTop+'</p></div>'+sh+
   '<div class="sec g"><h3>'+(d.weak?'إيه اللي تعملوه في الحاجات دي':'إزاي بتقدروا تتعاملوا مع الفرق')+'</h3>'+lines.join('')+'</div>'+
   rankHTML(id,a.s,a.n)+rankHTML(id,b.s,b.n)+
   (mine?'<button class="btn" id="sh">ابعت المقارنة ل'+nm(a)+'</button><button class="btn alt" id="cp">انسخ لينك المقارنة</button><textarea class="link" readonly id="lk">'+esc(url)+'</textarea>':'')+
@@ -667,24 +686,24 @@ function agreeCompare(a,b,url,mine){
 }
 
 /* ---------- خمّن عني: حاجات محتاجة شغل + الأغاني (بنسبة) ---------- */
-var WKL=T.wk.keys;
+var WKL=T.wk.keys.concat(['التسرع في القرار','الخوف من الرفض','إهمال نفسي وقت الزحمة','الصوت العالي وقت الخلاف']);
 var KN={w:[],data:null};
 function wChips(){
-  return '<p class="mute">اختار ٣ حاجات محتاجة شغل</p><div class="chips" id="wch">'+
+  return '<p class="mute">اختار ٥ حاجات محتاجة شغل</p><div class="chips" id="wch">'+
   WKL.map(function(x,i){return '<button data-wk="'+i+'">'+esc(x)+'</button>'}).join('')+'</div>';
 }
 function songInputs(){
-  return [0,1,2].map(function(i){return '<input id="s'+i+'" placeholder="اسم الأغنية والمطرب" value="">'}).join('');
+  return [0,1,2,3,4].map(function(i){return '<input id="s'+i+'" placeholder="اسم الأغنية والمطرب" value="">'}).join('');
 }
 function knWire(){
   onAll('[data-wk]',function(e){
     var i=parseInt(e.getAttribute('data-wk'),10),k=KN.w.indexOf(i);
     if(k>-1){KN.w.splice(k,1);e.classList.remove('on')}
-    else{if(KN.w.length>=3){toast('٣ بس');return}KN.w.push(i);e.classList.add('on')}
+    else{if(KN.w.length>=5){toast('٥ بس');return}KN.w.push(i);e.classList.add('on')}
   });
 }
 function knReadSongs(){
-  return [0,1,2].map(function(i){var e=app.querySelector('#s'+i);return e?(e.value||'').trim():''});
+  return [0,1,2,3,4].map(function(i){var e=app.querySelector('#s'+i);return e?(e.value||'').trim():''});
 }
 function songNorm(x){
   return String(x||'').toLowerCase()
@@ -719,14 +738,14 @@ function knForm(head,sub,songsLabel,cb){
   wireGo();wireWho();knWire();
   on('#go',function(){
     if(!readWho())return;
-    if(KN.w.length!==3){toast('اختار ٣ حاجات');return}
+    if(KN.w.length!==5){toast('اختار ٥ حاجات');return}
     var songs=knReadSongs();
-    if(songs.filter(function(x){return x}).length<3){toast('اكتب ٣ أغاني');return}
+    if(songs.filter(function(x){return x}).length<5){toast('اكتب ٥ أغاني');return}
     cb({n:me.name||'',g:me.g,w:KN.w.slice(),s:songs});
   });
 }
 function knStart(){
-  knForm('خمّن عني','اختار ٣ حاجات محتاجة شغل فيك، واكتب ٣ أغاني بتحبها. والتاني يخمّن، واللعبة تحسب كام حاجة عرفها صح.','الأغاني اللي بحبها (٣)',function(r){
+  knForm('خمّن عني','اختار ٥ حاجات محتاجة شغل فيك، واكتب ٥ أغاني بتحبها. والتاني يخمّن، واللعبة تحسب كام حاجة عرفها صح.','الأغاني اللي بحبها (٥)',function(r){
     enc({t:'kn',n:r.n,g:r.g,w:r.w,s:r.s}).then(function(code){
       var url=base()+'#/kn='+code;
       render(top()+'<div class="hero"><i class="ic ic-heart"></i></div><h2 style="text-align:center">جاهز. ابعت اللينك للتاني</h2>'+
@@ -742,7 +761,7 @@ function knStart(){
   });
 }
 function knGuess(d){
-  knForm(d.n+' '+s('كتب','كتبت',d.g)+' '+s('حاجاته','حاجاتها',d.g),'خمّن: أنهي ٣ حاجات محتاجة شغل فيه'+s('','ا',d.g)+'؟ وإيه الأغاني اللي '+s('بيحبها','بتحبها',d.g)+'؟','تخمينك لأغاني'+s('ه','ها',d.g)+' (٣)',function(r){
+  knForm(d.n+' '+s('كتب','كتبت',d.g)+' '+s('حاجاته','حاجاتها',d.g),'خمّن: أنهي ٣ حاجات محتاجة شغل فيه'+s('','ا',d.g)+'؟ وإيه الأغاني اللي '+s('بيحبها','بتحبها',d.g)+'؟','تخمينك لأغاني'+s('ه','ها',d.g)+' (٥)',function(r){
     enc({t:'knc',a:d,b:r}).then(function(code){knResult(d,r,base()+'#/knc='+code,true)});
   });
 }
@@ -780,7 +799,7 @@ function liveAnswer(tid,r){
   MB.ans=r;MB.waiting=false;
   mbPub({k:'room',host:MB.hostId,tid:tid,ans:r},true);
   render(top('home')+'<div class="hero"><i class="ic ic-hourglass"></i></div><h2 style="text-align:center">خلصت. مستني تخمين التاني…</h2>'+
-  '<p class="mute" style="text-align:center">أول ما يخلص، النتيجة هتظهر هنا عند الاتنين.</p>');
+  '<p class="mute" style="text-align:center">أول ما يخلص، النتيجة هتظهر هنا عند الاتنين.</p><p class="mute" id="lvb" style="text-align:center;font-size:14px"></p>');
   wireGo();
 }
 function liveQnIntro(){
@@ -790,7 +809,7 @@ function liveQnIntro(){
   on('#go',function(){if(!readWho())return;qAsk(function(r){liveAnswer('qn',r)})});
 }
 function liveKnIntro(){
-  knForm('خمّن عني','إنت اللي هتختار حاجاتك وأغانيك، والتاني يخمّن. النتيجة تظهر لكم الاتنين هنا.','الأغاني اللي بحبها (٣)',function(r){liveAnswer('kn',r)});
+  knForm('خمّن عني','إنت اللي هتختار حاجاتك وأغانيك، والتاني يخمّن. النتيجة تظهر لكم الاتنين هنا.','الأغاني اللي بحبها (٥)',function(r){liveAnswer('kn',r)});
 }
 function liveGuessIntro(st){
   var d=st.ans;
@@ -810,7 +829,7 @@ function liveGuessRoom(st){
     }else{
       if(MB.waiting)return;MB.waiting=true;
       render(top('home')+'<div class="hero"><i class="ic ic-hourglass"></i></div><h2 style="text-align:center">مستني التاني يخمّن…</h2>'+
-      '<p class="mute" style="text-align:center">أول ما يخلص، النتيجة هتظهر هنا عند الاتنين.</p>');
+      '<p class="mute" style="text-align:center">أول ما يخلص، النتيجة هتظهر هنا عند الاتنين.</p><p class="mute" id="lvb" style="text-align:center;font-size:14px"></p>');
       wireGo();
     }
   }else{
@@ -819,7 +838,7 @@ function liveGuessRoom(st){
       MB.guessing=true;MB.on=true;MB.tid=st.tid;MB.mine=null;MB.shown=false;
       if(st.tid==='qn'){liveGuessIntro(st)}
       else{
-        knForm(st.ans.n+' '+s('كتب','كتبت',st.ans.g)+' '+s('حاجاته','حاجاتها',st.ans.g),'خمّن: أنهي ٣ حاجات محتاجة شغل فيه'+s('','ا',st.ans.g)+'؟ وإيه الأغاني اللي '+s('بيحبها','بتحبها',st.ans.g)+'؟','تخمينك لأغاني'+s('ه','ها',st.ans.g)+' (٣)',function(v){liveGuessDone(st.tid,st.ans,v)});
+        knForm(st.ans.n+' '+s('كتب','كتبت',st.ans.g)+' '+s('حاجاته','حاجاتها',st.ans.g),'خمّن: أنهي ٣ حاجات محتاجة شغل فيه'+s('','ا',st.ans.g)+'؟ وإيه الأغاني اللي '+s('بيحبها','بتحبها',st.ans.g)+'؟','تخمينك لأغاني'+s('ه','ها',st.ans.g)+' (٥)',function(v){liveGuessDone(st.tid,st.ans,v)});
       }
     }else{
       if(MB.waiting)return;MB.waiting=true;
