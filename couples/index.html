@@ -753,7 +753,7 @@ function mbDec(str){
 }
 function mbReset(){
   MB.dead=true;try{if(MB.ws)MB.ws.close()}catch(e){}
-  MB.ws=null;MB.ok=false;MB.on=false;MB.state=null;MB.tid='';MB.mine=null;MB.other=null;MB.shown=false;MB.picking=false;MB.code='';MB.topic='';MB.key=null;MB.hostId='';MB.tries=0;
+  MB.ws=null;MB.ok=false;MB.on=false;MB.state=null;MB.tid='';MB.mine=null;MB.other=null;MB.shown=false;MB.picking=false;MB.code='';MB.topic='';MB.key=null;MB.hostId='';MB.tries=0;MB.ready=false;
 }
 function mbFail(msg){
   render(top('home')+'<div class="hero"><i class="ic ic-signal"></i></div><h2 style="text-align:center">الغرفة مش متاحة دلوقتي</h2>'+
@@ -792,8 +792,8 @@ function mbPub(obj,retain){
 function mbOnMsg(p){mbDec(p).then(mbHandle,function(){})}
 function mbHandle(msg){
   if(!msg||!msg.k)return;
-  if(msg.k==='hello'){MB.other={n:msg.n,g:msg.g}}
-  if(msg.k==='prog'){var b=document.getElementById('lvb');if(b)b.textContent='التاني وصل لسؤال '+msg.i+' من '+msg.n}
+  if(msg.k==='hello'){if(msg.f&&msg.f===MB.id)return;MB.other={n:msg.n,g:msg.g};if(MB.id===MB.hostId&&!MB.on&&!MB.mine)mbPick()}
+  if(msg.k==='prog'){if(msg.f&&msg.f===MB.id)return;var b=document.getElementById('lvb');if(b)b.textContent='التاني وصل لسؤال '+msg.i+' من '+msg.n}
   if(msg.k==='room')mbRoom(msg);
 }
 function mbRoom(st){
@@ -802,7 +802,7 @@ function mbRoom(st){
   var mineKey=(MB.id===MB.hostId)?'a':'b',otherKey=mineKey==='a'?'b':'a';
   if(st.tid&&st[mineKey]&&st[otherKey]){mbCompare(st.tid,st.a,st.b);return}
   if(st.tid&&!MB.on&&!MB.mine){MB.tid=st.tid;liveStart(st.tid);return}
-  if(!MB.on&&!MB.mine)mbPick();
+  if(!MB.on&&!MB.mine){if(MB.id===MB.hostId&&!MB.other){mbHostReady();return}mbPick()}
 }
 function mbCodeBox(){
   return '<div class="sec"><h3>كود الغرفة</h3><div class="q" style="direction:ltr;text-align:center;letter-spacing:2px;font-size:20px">'+esc(mbFmt(MB.code))+'</div>'+
@@ -823,6 +823,12 @@ function liveHome(){
   '<button class="btn ghost" data-go="home">بدون كود: العبوا واحد ورا التاني</button>');
   wireGo();on('#mk',mbHost);on('#jn',mbJoinScreen);
 }
+function mbHostReady(){
+  if(MB.ready&&document.querySelector('#sh'))return;MB.ready=true;
+  render(top('#/live')+'<div class="hero"><i class="ic ic-key"></i></div><h2 style="text-align:center">الغرفة جاهزة</h2>'+mbCodeBox()+
+  '<p class="mute" style="text-align:center">سيب الصفحة مفتوحة لو تقدر، ولو قفلتها مش هيحصل حاجة.</p>');
+  wireGo();mbWireCode();
+}
 function mbHost(){
   mbReset();MB.dead=false;
   MB.code=mcode();MB.id=mbId(MB.code);MB.hostId=MB.id;MB.topic='sc/'+MB.code;
@@ -832,9 +838,7 @@ function mbHost(){
     mbConnect(function(){
       mbSub();
       mbPub({k:'room',host:MB.hostId,tid:'',a:null,b:null},true);
-      render(top('#/live')+'<div class="hero"><i class="ic ic-key"></i></div><h2 style="text-align:center">الغرفة جاهزة</h2>'+mbCodeBox()+
-      '<p class="mute" style="text-align:center">سيب الصفحة مفتوحة لو تقدر، ولو قفلتها مش هيحصل حاجة.</p>');
-      wireGo();mbWireCode();
+      mbHostReady();
     });
   },function(){mbFail('المتصفح مش بيسمح بالتشفير. جرّبوا متصفح تاني.')});
 }
@@ -854,7 +858,7 @@ function mbJoinWith(raw){
     MB.key=k;
     mbConnect(function(){
       mbSub();
-      mbPub({k:'hello',n:me.name||'',g:me.g||''},false);
+      mbPub({k:'hello',f:MB.id,n:me.name||'',g:me.g||''},false);
       setTimeout(function(){if(!MB.state&&!MB.dead)mbFail('مفيش غرفة بالكود ده. اتأكد من الكود كله، أو اطلب كود جديد.')},8000);
     });
   },function(){mbFail('المتصفح مش بيسمح بالتشفير. جرّبوا متصفح تاني.')});
@@ -876,7 +880,7 @@ function liveStart(id){
   MB.on=true;MB.picking=false;MB.tid=id;MB.mine=null;MB.shown=false;
   if(id==='ag')agreeIntro(null);else testStart(id,null);
 }
-function livePing(i,n){if(MB.ok&&MB.on)mbPub({k:'prog',i:i,n:n},false)}
+function livePing(i,n){if(MB.ok&&MB.on)mbPub({k:'prog',f:MB.id,i:i,n:n},false)}
 function liveBadge(){return MB.on?'<p class="mute" id="lvb" style="font-size:14px;margin:0">مباشر مع '+esc((MB.other&&MB.other.n)||'التاني')+'</p>':''}
 function liveFinish(r){
   MB.mine=r;
