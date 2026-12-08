@@ -986,7 +986,7 @@ function npH(){var e=document.getElementById('np');return (e&&e.style.display===
 function pttH(){var e=document.getElementById('pttbar');return (e&&e.style.display!=='none')?(e.offsetHeight||62):0}
 function bodyPad(){
   var ph=npH(),th=pttH();
-  document.body.style.paddingBottom=(Math.max(ph,th)+18)+'px';
+  document.body.style.paddingBottom=((ph+th)+18)+'px';
   var bar=document.getElementById('pttbar');if(bar)bar.style.bottom=ph+'px';
   var p=document.getElementById('vmp');if(p)p.style.bottom=(ph+th+8)+'px';
 }
@@ -1701,4 +1701,4 @@ route();
 })();
 </script>
 </body>
-         </html>
+   </html>
