@@ -1346,25 +1346,52 @@ function chSongHome(){
 }
 function chSongPick(){
   var list=chSongPickable(),s=pick(list);
-  if(YT.cur&&list.length>1){var g=0;while(s.t===YT.cur.t&&g++<10)s=pick(list)}
+  if(NP.cur&&list.length>1){var g=0;while(s.t===NP.cur.t&&g++<10)s=pick(list)}
   if(MB.on)mbPub({k:'ch',f:MB.id,g:'song',v:s.y,t:s.t},true);
   chSongPlay(s.y,s.t);
 }
-function chSongPlay(id,title){
-  YT.cur={y:id,t:title};
-  render(top('home')+'<div class="hero"><i class="ic ic-heart"></i></div><h2 style="text-align:center">'+esc(title)+'</h2>'+
-  '<div id="ytp" style="width:100%;aspect-ratio:16/9;background:#000;border-radius:16px;overflow:hidden"></div>'+
-  '<p class="mute" style="text-align:center;margin-top:8px">لو مشتغلتش، افتحها على يوتيوب أو جرّب أغنية تانية.</p>'+
-  '<a class="btn alt" href="https://www.youtube.com/watch?v='+encodeURIComponent(id)+'" target="_blank" rel="noopener" style="display:block;text-align:center;text-decoration:none">افتحها على يوتيوب</a>'+
-  '<button class="btn" id="nx">أغنية تانية</button>');
-  on('#nx',function(){chSongPick()});
+var NP={el:null,player:null,cur:null};
+function npEnsure(){
+  if(NP.el&&document.body.contains(NP.el))return NP.el;
+  var d=document.createElement('div');
+  d.id='np';
+  d.style.cssText='position:fixed;left:0;right:0;bottom:0;z-index:9999;background:#151129;border-top:1px solid rgba(255,255,255,.14);display:none';
+  d.innerHTML='<div id="npv" style="width:100%;height:170px;background:#000"></div>'+
+   '<div style="display:flex;gap:10px;align-items:center;padding:6px 10px">'+
+   '<span id="npt" style="flex:1;font-size:13px;color:#f3e9d2;overflow:hidden;text-overflow:ellipsis;white-space:nowrap"></span>'+
+   '<a id="npo" target="_blank" rel="noopener" style="font-size:12px;color:#d9c48b;text-decoration:none">يوتيوب</a>'+
+   '<button id="npx" style="background:none;border:0;color:#f3e9d2;font-size:20px;line-height:1;cursor:pointer">×</button></div>';
+  document.body.appendChild(d);
+  d.querySelector('#npx').addEventListener('click',function(){npStop()});
+  NP.el=d;return d;
+}
+function npStop(){
+  try{if(NP.player&&NP.player.stopVideo)NP.player.stopVideo()}catch(e){}
+  if(NP.el)NP.el.style.display='none';
+  NP.cur=null;document.body.style.paddingBottom='0';
+}
+function npPlay(id,title){
+  var d=npEnsure();
+  d.style.display='block';
+  d.querySelector('#npt').textContent=title;
+  d.querySelector('#npo').href='https://www.youtube.com/watch?v='+encodeURIComponent(id);
+  document.body.style.paddingBottom='225px';
+  NP.cur={y:id,t:title};
   chYtApi(function(){
-    try{
-      var box=document.querySelector('#ytp');
-      if(YT.player&&YT.player.loadVideoById&&box&&box.tagName==='IFRAME'){YT.player.loadVideoById(id);return}
-      YT.player=new window.YT.Player('ytp',{videoId:id,playerVars:{autoplay:1,playsinline:1,rel:0},events:{onError:function(){chSongBad()}}});
-    }catch(e){toast('المشغل مش راضي يشتغل')}
+    if(NP.player&&NP.player.loadVideoById){try{NP.player.loadVideoById(id);return}catch(e){}}
+    var box=d.querySelector('#npv');
+    box.innerHTML='<div id="ytp" style="width:100%;height:170px"></div>';
+    try{NP.player=new window.YT.Player('ytp',{videoId:id,playerVars:{autoplay:1,playsinline:1,rel:0},events:{onError:function(){chSongBad()}}})}catch(e){toast('المشغل مش راضي يشتغل')}
   });
+}
+function chSongPlay(id,title){
+  npPlay(id,title);
+  render(top('home')+'<div class="hero"><i class="ic ic-heart"></i></div><h2 style="text-align:center">'+esc(title)+'</h2>'+
+  '<p class="mute" style="text-align:center">الأغنية شغالة في الشريط اللي تحت، وبتفضل شغالة وانتوا بتنقلوا بين الألعاب والاختبارات.</p>'+
+  '<a class="btn alt" href="https://www.youtube.com/watch?v='+encodeURIComponent(id)+'" target="_blank" rel="noopener" style="display:block;text-align:center;text-decoration:none">افتحها على يوتيوب</a>'+
+  '<button class="btn" id="nx">أغنية تانية</button><button class="btn ghost" id="off">اقفل الأغنية</button>');
+  on('#nx',function(){chSongPick()});
+  on('#off',function(){npStop();chSongHome()});
 }
 function chSongBad(){
   YT.skip++;
