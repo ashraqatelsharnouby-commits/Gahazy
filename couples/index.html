@@ -734,6 +734,7 @@ function mparse(u){
   return {type:3,topic:topic,payload:TD2.decode(u.slice(i))};
 }
 function mcode(){var a='ABCDEFGHJKMNPQRSTUVWXYZ23456789',s='';for(var i=0;i<16;i++)s+=a[Math.floor(Math.random()*a.length)];return s}
+function mbId(code){var k='cg_lid_'+code,v=ls.get(k);if(!v||v.length<8){v='sc'+mcode().slice(0,10);ls.set(k,v)}return v}
 function mbFmt(c){return c.replace(/(.{4})/g,'$1 ').trim()}
 function mbKey(code){
   return crypto.subtle.digest('SHA-256',TE2.encode('sira-couples-v1|'+code)).then(function(h){
@@ -824,7 +825,7 @@ function liveHome(){
 }
 function mbHost(){
   mbReset();MB.dead=false;
-  MB.code=mcode();MB.id='sc'+mcode().slice(0,10);MB.hostId=MB.id;MB.topic='sc/'+MB.code;
+  MB.code=mcode();MB.id=mbId(MB.code);MB.hostId=MB.id;MB.topic='sc/'+MB.code;
   render(top('#/live')+'<h2 style="text-align:center">بجهّز الغرفة…</h2>');wireGo();
   mbKey(MB.code).then(function(k){
     MB.key=k;
@@ -847,7 +848,7 @@ function mbJoinWith(raw){
   var code=(raw||'').replace(/[^A-Za-z0-9]/g,'').toUpperCase();
   if(code.length<12){toast('الكود ناقص، انسخه كامل');return}
   mbReset();MB.dead=false;
-  MB.code=code;MB.id='sc'+mcode().slice(0,10);MB.topic='sc/'+code;
+  MB.code=code;MB.id=mbId(code);MB.topic='sc/'+code;
   render(top('#/live')+'<h2 style="text-align:center">بدخل الغرفة…</h2>');wireGo();
   mbKey(code).then(function(k){
     MB.key=k;
