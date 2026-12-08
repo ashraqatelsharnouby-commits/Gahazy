@@ -199,6 +199,7 @@ function home(){testHome()}
 
 /* وضع ١: صاحب الإجابات — أسئلة بنتيجة */
 var ans={i:0,a:[],cb:null};
+function ar(n){return String(n).replace(/[0-9]/g,function(d){return '٠١٢٣٤٥٦٧٨٩'[d]})}
 function qAsk(cb){
   ans={i:0,a:[],cb:cb};qAskQ();
 }
