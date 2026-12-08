@@ -184,7 +184,17 @@ function render(html){app.innerHTML=html;window.scrollTo(0,0)}
 function top(back){return '<div class="top">'+(back?'<button class="back" data-go="'+back+'">‹ رجوع</button>':'<span></span>')+'<span class="stars">✦ ✦ ✦</span></div>'}
 function on(sel,fn){var e=app.querySelector(sel);if(e)e.addEventListener('click',fn)}
 function onAll(sel,fn){[].forEach.call(app.querySelectorAll(sel),function(e){e.addEventListener('click',function(){fn(e)})})}
-function wireGo(){onAll('[data-go]',function(e){location.hash=e.getAttribute('data-go')==='home'?'':e.getAttribute('data-go')})}
+var _goWired=false;
+function wireGo(){
+  if(_goWired)return;_goWired=true;
+  app.addEventListener('click',function(ev){
+    var t=ev.target;while(t&&t!==app&&!(t.getAttribute&&t.getAttribute('data-go')))t=t.parentNode;
+    if(!t||t===app||!t.getAttribute)return;
+    var g=t.getAttribute('data-go');
+    ev.preventDefault();
+    location.hash=(g==='home'?'':g);
+  });
+}
 
 function whoBlock(){
   return '<p class="mute">اسمك إيه؟</p><input id="nm" maxlength="20" onfocus="this.select()" placeholder="الاسم" value="'+esc(me.name)+'">'+
@@ -224,7 +234,7 @@ function qAsk(cb){
 }
 function qAskQ(){
   var i=ans.i,q=Q[i];
-  render(top()+'<div class="bar"><i style="width:'+(i/Q.length*100)+'%"></i></div><p class="mute">سؤال '+ar(i+1)+' من '+ar(Q.length)+'</p>'+
+  render(top('home')+'<div class="bar"><i style="width:'+(i/Q.length*100)+'%"></i></div><p class="mute">سؤال '+ar(i+1)+' من '+ar(Q.length)+'</p>'+
   '<div class="q">'+esc(fx(q.q))+'</div>'+
   q.o.map(function(x,k){return '<button class="tile" data-o="'+k+'" style="margin:8px 0"><b style="font-size:17px;margin:0">'+esc(fx(x))+'</b></button>'}).join('')+
   (i>0?'<button class="btn ghost" id="pv">السابق</button>':''));
@@ -244,7 +254,7 @@ function mineStart(){
 function mineDone(r){
   enc({t:'rs',n:r.n,g:r.g,a:r.a}).then(function(code){
     var url=base()+'#/guess='+code;
-    render(top()+'<div class="hero"><i class="ic ic-mail"></i></div><h2 style="text-align:center">جاهز. ابعت اللينك ده للتاني</h2>'+
+    render(top('home')+'<div class="hero"><i class="ic ic-mail"></i></div><h2 style="text-align:center">جاهز. ابعت اللينك ده للتاني</h2>'+
     '<p class="mute" style="text-align:center">يفتحه ويخمّن إجاباتك. اللعبة هي اللي هتحسب النتيجة، متقوليش حاجة قبل ما يخلص.</p>'+
     '<button class="btn" id="sh">ابعت اللينك</button><button class="btn alt" id="cp">انسخ اللينك</button>'+
     '<textarea class="link" readonly id="lk">'+esc(url)+'</textarea>'+
@@ -265,7 +275,7 @@ function qGuess(d,cb){
 }
 function qGuessQ(){
   var k=G.i,qi=G.ord[k],q=Q[qi];
-  render(top()+'<div class="bar"><i style="width:'+(k/G.ord.length*100)+'%"></i></div><p class="mute">سؤال '+ar(k+1)+' من '+ar(G.ord.length)+'</p>'+
+  render(top('home')+'<div class="bar"><i style="width:'+(k/G.ord.length*100)+'%"></i></div><p class="mute">سؤال '+ar(k+1)+' من '+ar(G.ord.length)+'</p>'+
   '<div class="q">'+esc(q.a(G.d.n,G.d.g,me.g))+'</div>'+
   q.o.map(function(x,j){return '<button class="tile" data-g2="'+j+'" style="margin:8px 0"><b style="font-size:17px;margin:0">'+esc(fx(x))+'</b></button>'}).join('')+
   (k>0?'<button class="btn ghost" id="pv">السابق</button>':''));
@@ -280,7 +290,7 @@ function qGuessQ(){
 function guessIntro(data){
   G={d:data,i:0,g:[],ord:[],cb:null};
   data.a.forEach(function(x,i){if(x!=null)G.ord.push(i)});
-  render(top()+'<div class="hero"><i class="ic ic-sparkle"></i></div><h2 style="text-align:center">'+esc(data.n)+' جاوب'+s('','ت',data.g)+' عن نفس'+s('ه','ها',data.g)+'</h2>'+
+  render(top('home')+'<div class="hero"><i class="ic ic-sparkle"></i></div><h2 style="text-align:center">'+esc(data.n)+' جاوب'+s('','ت',data.g)+' عن نفس'+s('ه','ها',data.g)+'</h2>'+
   '<p class="mute" style="text-align:center">'+ar(G.ord.length)+' سؤال. اختار اللي تتوقع إنه اختاره، وفي الآخر هتشوف النتيجة ونسبة التشابه بينكم.</p>'+whoBlock()+'<button class="btn" id="go">يلا أخمّن</button>');
   wireGo();wireWho();
   on('#go',function(){if(!readWho())return;qGuess(data,finish)});
@@ -306,7 +316,7 @@ function summary(d,r,url,mine){
     '<div><b>'+esc(d.n)+':</b> '+esc(fx(Q[i].o[d.a[i]]))+'</div>'+
     '<div><b>'+esc(r.vn)+' '+s('خمّن','خمّنت',r.vg)+':</b> '+(r.v[i]!=null?esc(fx(Q[i].o[r.v[i]])):'<span class="mute">—</span>')+'</div></div>';
   }
-  render(top()+'<div class="hero"><i class="ic ic-sparkle"></i></div><h2 style="text-align:center">'+esc(r.vn)+' و'+esc(d.n)+'</h2>'+
+  render(top('home')+'<div class="hero"><i class="ic ic-sparkle"></i></div><h2 style="text-align:center">'+esc(r.vn)+' و'+esc(d.n)+'</h2>'+
   '<div class="sec" style="text-align:center"><h3 style="margin:0">نسبة التشابه</h3><div style="font-size:46px;font-weight:800;color:var(--gold);line-height:1.2">'+ar(p)+'٪</div><p class="mute" style="margin:6px 0 0">'+qtier(p)+'</p><p class="mute" style="margin:6px 0 0">'+ar(sc.ok.length)+' من '+ar(sc.ok.length+sc.bad.length)+' إجابة صح</p></div>'+
   (sc.ok.length?'<div class="sec g"><h3><i class="ic ic-check"></i> حاجات عرفتها صح</h3>'+sc.ok.map(row).join('')+'</div>':'')+
   (sc.bad.length?'<div class="sec t"><h3><i class="ic ic-chat"></i> حاجات خمّنتها غلط</h3><p class="mute">مش مشكلة، دي أول حاجة تتكلموا فيها.</p>'+sc.bad.map(row).join('')+'</div>':'')+
@@ -445,7 +455,7 @@ function testQ(){
   var opts;
   if(d.pairs){opts=d.pairs[i].slice();if(i%2)opts.reverse();opts=opts.map(function(o){return {k:o[0],x:o[1]}})}
   else{var e=d.sc[i][1];opts=e.map(function(x,k){return {k:(x instanceof Array?x[0]:k),x:(x instanceof Array?x[1]:x)}});var r=i%4;opts=opts.slice(r).concat(opts.slice(0,r))}
-  render(top()+'<div class="bar"><i style="width:'+(i/n*100)+'%"></i></div><p class="mute">'+(i+1)+' من '+n+'</p>'+
+  render(top('home')+'<div class="bar"><i style="width:'+(i/n*100)+'%"></i></div><p class="mute">'+(i+1)+' من '+n+'</p>'+
   '<div class="q">'+(d.pairs?esc(d.prompt||'أنهي أقرب ليك؟'):esc(fx(d.sc[i][0]))+'<br><span class="mute">اختار الأقرب ليك:</span>')+'</div>'+
   opts.map(function(o){return '<button class="tile" data-k="'+o.k+'" style="margin:8px 0"><b style="font-size:18px;margin:0">'+esc(fx(o.x))+'</b></button>'}).join(''));
   onAll('[data-k]',function(e){t.pick[i]=parseInt(e.getAttribute('data-k'),10);if(i===n-1)testDone();else{t.i++;testQ()}});
@@ -465,7 +475,7 @@ function testDone(){
   }
   enc({t:t.id,n:me.name,g:me.g,s:sc}).then(function(code){
     var url=base()+'#/t='+code;var r=rankOf(sc);
-    render(top()+'<div class="hero">'+d.emoji+'</div><h2 style="text-align:center">نتيجتك في '+d.title+'</h2>'+
+    render(top('home')+'<div class="hero">'+d.emoji+'</div><h2 style="text-align:center">نتيجتك في '+d.title+'</h2>'+
     '<p class="mute" style="text-align:center">دي مش درجة. دي حاجات بتفرق معاك أكتر من غيرها.</p>'+rankHTML(t.id,sc,me.name)+
     '<div class="sec g"><h3>ابعت اللينك للطرف التاني</h3><p class="mute">يعمل الاختبار على موبايله، وبعدها تظهر لكم المقارنة.</p></div>'+
     '<button class="btn" id="sh">ابعت اللينك</button><button class="btn alt" id="cp">انسخ اللينك</button>'+
@@ -475,7 +485,7 @@ function testDone(){
     app.querySelector('#lk').addEventListener('focus',function(e){e.target.select()});
   });
 }
-function testLinkOnly(id,r){TS={id:id,i:0,pick:[],partner:null};var d=T[id];enc({t:id,n:r.n,g:r.g,s:r.s}).then(function(code){var url=base()+'#/t='+code;render(top()+'<div class="hero">'+d.emoji+'</div><h2 style="text-align:center">لينك '+d.title+'</h2>'+rankHTML(id,r.s,r.n)+'<button class="btn" id="sh">ابعت اللينك</button><button class="btn alt" id="cp">انسخ اللينك</button><textarea class="link" readonly id="lk">'+esc(url)+'</textarea>');on('#sh',function(){share(url,'عملت اختبار '+d.title)});on('#cp',function(){copy(url)})})}
+function testLinkOnly(id,r){TS={id:id,i:0,pick:[],partner:null};var d=T[id];enc({t:id,n:r.n,g:r.g,s:r.s}).then(function(code){var url=base()+'#/t='+code;render(top('home')+'<div class="hero">'+d.emoji+'</div><h2 style="text-align:center">لينك '+d.title+'</h2>'+rankHTML(id,r.s,r.n)+'<button class="btn" id="sh">ابعت اللينك</button><button class="btn alt" id="cp">انسخ اللينك</button><textarea class="link" readonly id="lk">'+esc(url)+'</textarea>');on('#sh',function(){share(url,'عملت اختبار '+d.title)});on('#cp',function(){copy(url)})})}
 function simPct(a,b){var A=a.s||[],B=b.s||[];var ma=Math.max.apply(null,A)||1,mb=Math.max.apply(null,B)||1;var diff=0,tot=0;A.forEach(function(v,i){var x=v/ma,y=(B[i]||0)/mb;diff+=Math.abs(x-y);tot+=Math.max(x,y)});return tot?Math.round(100*(1-diff/tot)):0}
 function compareView(id,a,b,url,mine){
   var d=T[id],ra=rankOf(a.s),rb=rankOf(b.s),lines=[];
@@ -498,7 +508,7 @@ function compareView(id,a,b,url,mine){
   }
   var sp=simPct(a,b);
   var spTop=(ra[0]===rb[0])?'أقرب حاجة للاتنين: <b>'+d.keys[ra[0]]+'</b>':'أهم حاجة عند '+nm(a)+': <b>'+d.keys[ra[0]]+'</b> · وعند '+nm(b)+': <b>'+d.keys[rb[0]]+'</b>';
-  render(top()+'<div class="hero">'+d.emoji+'</div><h2 style="text-align:center">'+d.title+': '+nm(a)+' و'+nm(b)+'</h2>'+
+  render(top('home')+'<div class="hero">'+d.emoji+'</div><h2 style="text-align:center">'+d.title+': '+nm(a)+' و'+nm(b)+'</h2>'+
   '<div class="sec" style="text-align:center"><h3 style="margin:0">'+((d.weak||d.shared)?'قد إيه إجاباتكم قريبة':'نسبة التشابه')+'</h3><div style="font-size:44px;font-weight:800;color:var(--gold);line-height:1.2">'+ar(sp)+'٪</div><p class="mute" style="margin:6px 0 0">'+spTop+'</p></div>'+sh+
   '<div class="sec g"><h3>'+(d.weak?'إيه اللي تعملوه في الحاجات دي':'إزاي بتقدروا تتعاملوا مع الفرق')+'</h3>'+lines.join('')+'</div>'+
   rankHTML(id,a.s,a.n)+rankHTML(id,b.s,b.n)+
@@ -662,7 +672,7 @@ function agreeIntro(partner){
 }
 function agreeQ(){
   var i=AG.i,it=AI[i];livePing(i+1,AI.length);
-  render(top()+'<div class="bar"><i style="width:'+(i/AI.length*100)+'%"></i></div>'+liveBadge()+'<p class="mute">'+AC[it[0]][0]+' · '+(i+1)+' من '+AI.length+'</p>'+
+  render(top('home')+'<div class="bar"><i style="width:'+(i/AI.length*100)+'%"></i></div>'+liveBadge()+'<p class="mute">'+AC[it[0]][0]+' · '+(i+1)+' من '+AI.length+'</p>'+
   '<div class="q">'+esc(it[1])+'</div>'+
   '<button class="btn" data-a="0">متفقين</button><button class="btn alt" data-a="1">'+fx(s('محتاج','محتاجة')+' نتكلم')+'</button>'+(i>0?'<button class="btn ghost" id="pv">السابق</button>':''));
   onAll('[data-a]',function(e){AG.m[i]=parseInt(e.getAttribute('data-a'),10);if(i===AI.length-1)agreeDone();else{AG.i++;agreeQ()}});
@@ -678,7 +688,7 @@ function agreeDone(){
   enc({t:'ag',n:me.name,g:me.g,m:mine.m}).then(function(code){
     var url=base()+'#/t='+code;
     var need=AI.map(function(x,i){return i}).filter(function(i){return AG.m[i]===1});
-    render(top()+'<div class="hero"><i class="ic ic-check"></i></div><h2 style="text-align:center">تمام، خلصت</h2>'+
+    render(top('home')+'<div class="hero"><i class="ic ic-check"></i></div><h2 style="text-align:center">تمام، خلصت</h2>'+
     (need.length?'<div class="sec t"><h3>اللي علّمت إنه محتاج كلام</h3>'+need.map(function(i){return '<div class="item">'+esc(AI[i][1])+'</div>'}).join('')+'</div>':'<p class="mute" style="text-align:center">علّمت إنكم متفقين على كل حاجة. حلو، وخلينا نشوف التاني هيعلّم إيه.</p>')+
     '<div class="sec g"><h3>ابعت اللينك للطرف التاني</h3><p class="mute">يعلّم على نفس القايمة من موبايله، وبعدها يظهر لكم الاختلاف.</p></div>'+
     '<button class="btn" id="sh">ابعت اللينك</button><button class="btn alt" id="cp">انسخ اللينك</button>'+
@@ -687,13 +697,13 @@ function agreeDone(){
     app.querySelector('#lk').addEventListener('focus',function(e){e.target.select()});
   });
 }
-function agreeLinkOnly(r){enc({t:'ag',n:r.n,g:r.g,m:r.m}).then(function(code){var url=base()+'#/t='+code;render(top()+'<h2 style="text-align:center">لينك اتفاقاتنا</h2><button class="btn" id="sh">ابعت اللينك</button><button class="btn alt" id="cp">انسخ اللينك</button><textarea class="link" readonly id="lk">'+esc(url)+'</textarea>');on('#sh',function(){share(url,'علّمت على قايمة اتفاقاتنا')});on('#cp',function(){copy(url)})})}
+function agreeLinkOnly(r){enc({t:'ag',n:r.n,g:r.g,m:r.m}).then(function(code){var url=base()+'#/t='+code;render(top('home')+'<h2 style="text-align:center">لينك اتفاقاتنا</h2><button class="btn" id="sh">ابعت اللينك</button><button class="btn alt" id="cp">انسخ اللينك</button><textarea class="link" readonly id="lk">'+esc(url)+'</textarea>');on('#sh',function(){share(url,'علّمت على قايمة اتفاقاتنا')});on('#cp',function(){copy(url)})})}
 function agreeCompare(a,b,url,mine){
   var diff=[],both=[];
   AI.forEach(function(it,i){var x=+a.m[i],y=+b.m[i];if(x!==y)diff.push(i);else if(x===1)both.push(i)});
   function who(x,v){return esc(x.n)+': '+(v?'محتاج'+s('','ة',x.g)+' نتكلم':'متفق')}
   function item(i,showBoth){var it=AI[i];return '<div class="item"><b>'+esc(it[1])+'</b>'+(showBoth?'':'<div>'+who(a,+a.m[i])+' · '+who(b,+b.m[i])+'</div>')+'<div class="mute">ليه بتظهر: '+AC[it[0]][1]+'</div><div class="mute">نتكلم: '+it[2]+'</div></div>'}
-  render(top()+'<div class="hero"><i class="ic ic-check"></i></div><h2 style="text-align:center">اتفاقاتنا: '+esc(a.n)+' و'+esc(b.n)+'</h2>'+
+  render(top('home')+'<div class="hero"><i class="ic ic-check"></i></div><h2 style="text-align:center">اتفاقاتنا: '+esc(a.n)+' و'+esc(b.n)+'</h2>'+
   (diff.length?'<div class="sec t"><h3><i class="ic ic-chat"></i> حاجات رأيكم فيها مختلف</h3><p class="mute">مش غلط ولا صح. واحد حاسس إنكم متفقين والتاني محتاج يتكلم. دي أحسن حاجات تبدأوا بيها.</p>'+diff.map(function(i){return item(i)}).join('')+'</div>':'<div class="sec g"><h3>مفيش حاجة رأيكم فيها مختلف</h3></div>')+
   (both.length?'<div class="sec"><h3>الاتنين محتاجين يتكلموا فيها</h3>'+both.map(function(i){return item(i,true)}).join('')+'</div>':'')+
   (mine?'<button class="btn" id="sh">ابعت النتيجة لـ'.replace('لـ','ل')+esc(a.n)+'</button><button class="btn alt" id="cp">انسخ لينك النتيجة</button><textarea class="link" readonly id="lk">'+esc(url)+'</textarea>':'')+
@@ -807,7 +817,7 @@ function knStart(){
   knForm('خمّن عني','اختار ٥ حاجات محتاجة شغل فيك، واختار ٥ أغاني بتحبها. والتاني يخمّن، واللعبة تحسب كام حاجة عرفها صح.',{guess:false},function(r){
     enc({t:'kn',n:r.n,g:r.g,w:r.w,s:r.s,wx:r.wx}).then(function(code){
       var url=base()+'#/kn='+code;
-      render(top()+'<div class="hero"><i class="ic ic-heart"></i></div><h2 style="text-align:center">جاهز. ابعت اللينك للتاني</h2>'+
+      render(top('home')+'<div class="hero"><i class="ic ic-heart"></i></div><h2 style="text-align:center">جاهز. ابعت اللينك للتاني</h2>'+
       '<p class="mute" style="text-align:center">يخمّن اختياراتك وأغانيك، وبعدها هتشوفوا النتيجة سوا.</p>'+
       '<button class="btn" id="sh">ابعت اللينك</button><button class="btn alt" id="cp">انسخ اللينك</button>'+
       '<textarea class="link" readonly id="lk">'+esc(url)+'</textarea>'+
@@ -841,7 +851,7 @@ function knResult(a,b,url,mine){
     if(j>-1)return '<div class="item"><div class="qq">جبتها صح</div><div><b>'+esc(a.n)+':</b> '+esc(x)+'</div><div><b>'+esc(b.n)+':</b> '+esc(b.s[j])+'</div></div>';
     return '<div class="item"><div class="qq">فاتتك</div><div><b>'+esc(a.n)+':</b> '+esc(x)+'</div><div><b>'+esc(b.n)+':</b> '+esc(b.s[i]||'—')+'</div></div>';
   }).join('');
-  render(top()+'<div class="hero"><i class="ic ic-heart"></i></div><h2 style="text-align:center">'+esc(a.n)+' و'+esc(b.n)+'</h2>'+
+  render(top('home')+'<div class="hero"><i class="ic ic-heart"></i></div><h2 style="text-align:center">'+esc(a.n)+' و'+esc(b.n)+'</h2>'+
   '<div class="sec" style="text-align:center"><h3 style="margin:0">النتيجة</h3><div style="font-size:46px;font-weight:800;color:var(--gold);line-height:1.2">'+ar(p)+'٪</div><p class="mute" style="margin:6px 0 0">'+qtier(p)+'</p><p class="mute" style="margin:6px 0 0">'+ar(ok)+' من '+ar(total)+' صح</p></div>'+
   (wok.length?'<div class="sec g"><h3><i class="ic ic-check"></i> حاجات '+s('شافها','شافاها',a.g)+' في نفس'+s('ه','ها',a.g)+' وجبتها</h3>'+wok.map(function(i){return W(i,a)}).join('')+'</div>':'')+
   (wmiss.length?'<div class="sec t"><h3><i class="ic ic-chat"></i> حاجات '+s('شافها','شافاها',a.g)+' في نفس'+s('ه','ها',a.g)+' ومخمّنتش</h3>'+wmiss.map(function(i){return W(i,a)}).join('')+'</div>':'')+
@@ -1116,7 +1126,7 @@ function liveFinish(r){
   next[key]=r;MB.state=next;
   mbPub(next,true);
   if(next[other]){mbCompare(next.tid,next.a,next.b);return}
-  render(top()+'<div class="hero"><i class="ic ic-hourglass"></i></div><h2 style="text-align:center">خلصت. مستني التاني…</h2>'+
+  render(top('home')+'<div class="hero"><i class="ic ic-hourglass"></i></div><h2 style="text-align:center">خلصت. مستني التاني…</h2>'+
   '<p class="mute" style="text-align:center">الكود شغال حتى لو قفلت الصفحة. ارجع افتح نفس اللينك والكود هيجيب كل حاجة.</p>'+mbCodeBox()+
   '<button class="btn ghost" id="lk">مستعجل؟ خد لينك وابعته بدل الانتظار</button>');
   wireGo();mbWireCode();
@@ -1434,4 +1444,4 @@ route();
 })();
 </script>
 </body>
-           </html>
+ </html>
