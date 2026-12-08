@@ -225,7 +225,7 @@ function mineDone(r){
   enc({t:'rs',n:r.n,g:r.g,a:r.a}).then(function(code){
     var url=base()+'#/guess='+code;
     render(top()+'<div class="hero"><i class="ic ic-mail"></i></div><h2 style="text-align:center">جاهز. ابعت اللينك ده للتاني</h2>'+
-    '<p class="mute" style="text-align:center">يفتحه من موبايله ويخمّن إجاباتك. اللعبة هي اللي هتحسب النتيجة، متقوليش حاجة قبل ما يخلص.</p>'+
+    '<p class="mute" style="text-align:center">يفتحه ويخمّن إجاباتك. اللعبة هي اللي هتحسب النتيجة، متقوليش حاجة قبل ما يخلص.</p>'+
     '<button class="btn" id="sh">ابعت اللينك</button><button class="btn alt" id="cp">انسخ اللينك</button>'+
     '<textarea class="link" readonly id="lk">'+esc(url)+'</textarea>'+
     '<button class="btn ghost" data-go="#/code">التاني بعتلي ردّه؟ افتحه من هنا</button>');
@@ -393,7 +393,7 @@ function ordn(i){return ['الأولى','التانية','التالتة','ال�
 function tcFrom(tid,set){var t=T[tid];var sc=t.keys.map(function(){return 0});var cnt=t.keys.map(function(){return 0});if(t.sc)t.sc.forEach(function(q){q[1].forEach(function(o,k){var key=o instanceof Array?o[0]:k;if(cnt[key]!=null)cnt[key]++})});(set||[]).forEach(function(i){if(sc[i]!=null)sc[i]++});if(t.norm){sc=sc.map(function(v,k){return cnt[k]?v/cnt[k]:0})}return sc}
 function testHome(){
   render(top()+tabs('t')+'<h1>اختباراتنا</h1><p class="mute">كل واحد فيكم يعمل الاختبار على موبايله، وبعدين تشوفوا الفرق بينكم وإزاي تتعاملوا معاه. مفيش نتيجة صح ولا غلط.</p>'+
-  '<button class="tile" data-go="#/me"><b><i class="ic ic-heart"></i> خمّن عني: حاجات محتاجة شغل وأغاني</b><span>تختار حاجاتك وأغانيك، والتاني يخمّن، واللعبة تحسب كام واحد عرفها صح.</span></button>'+
+  '<button class="tile" data-go="#/me"><b><i class="ic ic-heart"></i> خمّن عني: حاجات محتاجة شغل وأغاني</b><span>تختار حاجاتك وأغانيك، والتاني يخمّن، واللعبة تحسب كام حاجة عرفها صح.</span></button>'+
   TORD.map(function(id){return '<button class="tile" data-go="#/test='+id+'"><b>'+T[id].emoji+' '+T[id].title+'</b><span>'+T[id].desc+'</span></button>'}).join('')+
   '<button class="tile" data-go="#/live"><b><i class="ic ic-signal"></i> مباشر مع بعض</b><span>كود غرفة والاتنين يعملوا الاختبار سوا. لو ماشتغلش، اللينك دايماً موجود.</span></button>'+
   '<button class="tile" data-go="#/code"><b><i class="ic ic-mail"></i> جالك لينك من الطرف التاني؟</b><span>الصقه هنا.</span></button>'+
@@ -726,11 +726,11 @@ function knForm(head,sub,songsLabel,cb){
   });
 }
 function knStart(){
-  knForm('خمّن عني','اختار ٣ حاجات محتاجة شغل فيك، واكتب ٣ أغاني بتحبها. التاني هيخمّن، واللعبة تحسب كام واحد عرفها صح.','الأغاني اللي بحبها (٣)',function(r){
+  knForm('خمّن عني','اختار ٣ حاجات محتاجة شغل فيك، واكتب ٣ أغاني بتحبها. والتاني يخمّن، واللعبة تحسب كام حاجة عرفها صح.','الأغاني اللي بحبها (٣)',function(r){
     enc({t:'kn',n:r.n,g:r.g,w:r.w,s:r.s}).then(function(code){
       var url=base()+'#/kn='+code;
       render(top()+'<div class="hero"><i class="ic ic-heart"></i></div><h2 style="text-align:center">جاهز. ابعت اللينك للتاني</h2>'+
-      '<p class="mute" style="text-align:center">هيخمّن اختياراتك وأغانيك، وبعدها هتشوفوا النتيجة سوا.</p>'+
+      '<p class="mute" style="text-align:center">يخمّن اختياراتك وأغانيك، وبعدها هتشوفوا النتيجة سوا.</p>'+
       '<button class="btn" id="sh">ابعت اللينك</button><button class="btn alt" id="cp">انسخ اللينك</button>'+
       '<textarea class="link" readonly id="lk">'+esc(url)+'</textarea>'+
       '<button class="btn ghost" data-go="#/code">وصلني رد؟ افتحه من هنا</button>');
@@ -742,7 +742,7 @@ function knStart(){
   });
 }
 function knGuess(d){
-  knForm(d.n+' '+s('كتب','كتبت',d.g)+' حاجاته','خمّن: أنهي ٣ حاجات محتاجة شغل فيه'+s('','ا',d.g)+'؟ وإيه الأغاني اللي '+s('بيحبها','بتحبها',d.g)+'؟','تخمينك لأغاني'+s('ه','ها',d.g)+' (٣)',function(r){
+  knForm(d.n+' '+s('كتب','كتبت',d.g)+' '+s('حاجاته','حاجاتها',d.g),'خمّن: أنهي ٣ حاجات محتاجة شغل فيه'+s('','ا',d.g)+'؟ وإيه الأغاني اللي '+s('بيحبها','بتحبها',d.g)+'؟','تخمينك لأغاني'+s('ه','ها',d.g)+' (٣)',function(r){
     enc({t:'knc',a:d,b:r}).then(function(code){knResult(d,r,base()+'#/knc='+code,true)});
   });
 }
@@ -765,9 +765,9 @@ function knResult(a,b,url,mine){
   }).join('');
   render(top()+'<div class="hero"><i class="ic ic-heart"></i></div><h2 style="text-align:center">'+esc(a.n)+' و'+esc(b.n)+'</h2>'+
   '<div class="sec" style="text-align:center"><h3 style="margin:0">النتيجة</h3><div style="font-size:46px;font-weight:800;color:var(--gold);line-height:1.2">'+ar(p)+'٪</div><p class="mute" style="margin:6px 0 0">'+qtier(p)+'</p><p class="mute" style="margin:6px 0 0">'+ar(ok)+' من '+ar(total)+' صح</p></div>'+
-  (wok.length?'<div class="sec g"><h3><i class="ic ic-check"></i> حاجات شافها في نفسه وجبتها</h3>'+wok.map(W).join('')+'</div>':'')+
-  (wmiss.length?'<div class="sec t"><h3><i class="ic ic-chat"></i> حاجات شافها في نفسه ومخمّنتش</h3>'+wmiss.map(W).join('')+'</div>':'')+
-  (wextra.length?'<div class="sec t"><h3>حاجات خمّنتها وهو مش شايفها</h3>'+wextra.map(W).join('')+'<p class="mute">ده مش خطأ في التخمين، ده كلام يستاهل تقعدوا فيه.</p></div>':'')+
+  (wok.length?'<div class="sec g"><h3><i class="ic ic-check"></i> حاجات '+s('شافها','شافاها',a.g)+' في نفس'+s('ه','ها',a.g)+' وجبتها</h3>'+wok.map(W).join('')+'</div>':'')+
+  (wmiss.length?'<div class="sec t"><h3><i class="ic ic-chat"></i> حاجات '+s('شافها','شافاها',a.g)+' في نفس'+s('ه','ها',a.g)+' ومخمّنتش</h3>'+wmiss.map(W).join('')+'</div>':'')+
+  (wextra.length?'<div class="sec t"><h3>حاجات خمّنتها و'+s('هو','هي',a.g)+' مش '+s('شايفها','شايفاها',a.g)+'</h3>'+wextra.map(W).join('')+'<p class="mute">ده مش خطأ في التخمين، ده كلام يستاهل تقعدوا فيه.</p></div>':'')+
   (srows?'<div class="sec g"><h3><i class="ic ic-check"></i> الأغاني</h3>'+srows+'</div>':'')+
   (mine?'<button class="btn" id="sh">ابعت النتيجة ل'+esc(a.n)+'</button><button class="btn alt" id="cp">انسخ لينك النتيجة</button>':'')+
   '<button class="btn ghost" data-go="home">الرئيسية</button>');
@@ -785,12 +785,12 @@ function liveAnswer(tid,r){
 }
 function liveQnIntro(){
   render(top('home')+'<div class="hero"><i class="ic ic-sparkle"></i></div><h2 style="text-align:center">قد إيه تعرفني</h2>'+
-  '<p class="mute" style="text-align:center">إنت اللي هتجاوب الأول، والتاني هيخمّن إجاباتك. النتيجة تظهر لكم الاتنين هنا.</p>'+whoBlock()+'<button class="btn" id="go">يلا نبدأ</button>');
+  '<p class="mute" style="text-align:center">إنت اللي هتجاوب الأول، والتاني يخمّن إجاباتك. النتيجة تظهر لكم الاتنين هنا.</p>'+whoBlock()+'<button class="btn" id="go">يلا نبدأ</button>');
   wireGo();wireWho();
   on('#go',function(){if(!readWho())return;qAsk(function(r){liveAnswer('qn',r)})});
 }
 function liveKnIntro(){
-  knForm('خمّن عني','إنت اللي هتختار حاجاتك وأغانيك، والتاني هيخمّن. النتيجة تظهر لكم الاتنين هنا.','الأغاني اللي بحبها (٣)',function(r){liveAnswer('kn',r)});
+  knForm('خمّن عني','إنت اللي هتختار حاجاتك وأغانيك، والتاني يخمّن. النتيجة تظهر لكم الاتنين هنا.','الأغاني اللي بحبها (٣)',function(r){liveAnswer('kn',r)});
 }
 function liveGuessIntro(st){
   var d=st.ans;
@@ -819,11 +819,11 @@ function liveGuessRoom(st){
       MB.guessing=true;MB.on=true;MB.tid=st.tid;MB.mine=null;MB.shown=false;
       if(st.tid==='qn'){liveGuessIntro(st)}
       else{
-        knForm(st.ans.n+' '+s('كتب','كتبت',st.ans.g)+' حاجاته','خمّن: أنهي ٣ حاجات محتاجة شغل فيه'+s('','ا',st.ans.g)+'؟ وإيه الأغاني اللي '+s('بيحبها','بتحبها',st.ans.g)+'؟','تخمينك لأغاني'+s('ه','ها',st.ans.g)+' (٣)',function(v){liveGuessDone(st.tid,st.ans,v)});
+        knForm(st.ans.n+' '+s('كتب','كتبت',st.ans.g)+' '+s('حاجاته','حاجاتها',st.ans.g),'خمّن: أنهي ٣ حاجات محتاجة شغل فيه'+s('','ا',st.ans.g)+'؟ وإيه الأغاني اللي '+s('بيحبها','بتحبها',st.ans.g)+'؟','تخمينك لأغاني'+s('ه','ها',st.ans.g)+' (٣)',function(v){liveGuessDone(st.tid,st.ans,v)});
       }
     }else{
       if(MB.waiting)return;MB.waiting=true;
-      render(top('home')+'<div class="hero"><i class="ic ic-hourglass"></i></div><h2 style="text-align:center">'+esc((st.ans&&st.ans.n)||'التاني')+' بيجاوب دلوقتي…</h2>'+
+      render(top('home')+'<div class="hero"><i class="ic ic-hourglass"></i></div><h2 style="text-align:center">'+esc((st.ans&&st.ans.n)||'التاني')+' '+s('بيجاوب','بتجاوب',(st.ans&&st.ans.g)||me.g)+' دلوقتي…</h2>'+
       '<p class="mute" style="text-align:center">دورك في التخمين بعد شوية.</p>');
       wireGo();
     }
