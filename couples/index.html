@@ -192,7 +192,7 @@ function roomBtn(){return (MB.code&&MB.ok)?'<button class="btn alt" data-room="1
 function wireGo(){
   if(_goWired)return;_goWired=true;
   app.addEventListener('click',function(ev){
-    var t=ev.target;while(t&&t!==app&&!(t.getAttribute&&t.getAttribute('data-go')))t=t.parentNode;
+    var t=ev.target;while(t&&t!==app&&!(t.getAttribute&&(t.getAttribute('data-go')||t.getAttribute('data-act')||t.getAttribute('data-room'))))t=t.parentNode;
     if(!t||t===app||!t.getAttribute)return;
     if(t.getAttribute('data-room')){ev.preventDefault();mbPick();return}
     var ac=t.getAttribute('data-act');
