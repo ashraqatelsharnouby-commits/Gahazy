@@ -426,6 +426,7 @@ function testHome(){
   render(top()+tabs('t')+'<h1>اختباراتنا</h1><p class="mute">كل واحد فيكم يعمل الاختبار على موبايله، وبعدين تشوفوا الفرق بينكم وإزاي تتعاملوا معاه. مفيش نتيجة صح ولا غلط.</p>'+
   '<button class="tile" data-go="#/me"><b><i class="ic ic-heart"></i> خمّن عني: حاجات محتاجة شغل وأغاني</b><span>تختار حاجاتك وأغانيك، والتاني يخمّن، واللعبة تحسب كام حاجة عرفها صح.</span></button>'+
   TORD.map(function(id){return '<button class="tile" data-go="#/test='+id+'"><b>'+T[id].emoji+' '+T[id].title+'</b><span>'+T[id].desc+'</span></button>'}).join('')+
+  '<button class="tile" data-go="#/ch"><b>⚡ تحدي</b><span>سرعة، ذكريات، تكميل، وأغنية عشوائية تشتغل عندكم الاتنين.</span></button>'+
   '<button class="tile" data-go="#/live"><b><i class="ic ic-signal"></i> مباشر مع بعض</b><span>كود غرفة والاتنين يعملوا الاختبار سوا. لو ماشتغلش، اللينك دايماً موجود.</span></button>'+
   '<button class="tile" data-go="#/code"><b><i class="ic ic-mail"></i> جالك لينك من الطرف التاني؟</b><span>الصقه هنا.</span></button>'+
   '<p class="note">مفيش حاجة بتتحفظ على أي سيرفر. النتيجة بتتنقل جوه اللينك.</p>');
@@ -999,6 +1000,13 @@ function mbHandle(msg){
   if(msg.k==='hello'){if(msg.f&&msg.f===MB.id)return;MB.other={n:msg.n,g:msg.g};if(!msg.r&&MB.ok)mbPub({k:'hello',f:MB.id,r:1,n:me.name||'',g:me.g||''},false);if(MB.id===MB.hostId&&!MB.on&&!MB.mine)mbPick()}
   if(msg.k==='prog'){if(msg.f&&msg.f===MB.id)return;var b=document.getElementById('lvb');if(b)b.textContent='التاني وصل لسؤال '+msg.i+' من '+msg.n}
   if(msg.k==='room')mbRoom(msg);
+  if(msg.k==='ch'&&msg.f===MB.id)return;
+  if(msg.k==='ch'){
+    if(msg.g==='race'){chRaceRound(msg.r,msg.i)}
+    else if(msg.g==='song'){chSongPlay(msg.v,msg.t)}
+    return;
+  }
+  if(msg.k==='chans'){if(msg.f===MB.id)return;if(msg.ok){RC.other++;chRaceLose()}return}
 }
 function mbRoom(st){
   if(!st||st.k!=='room')return;
@@ -1075,6 +1083,10 @@ function mbPick(){
   '<button class="tile" data-t="ag"><b><i class="ic ic-check"></i> اتفاقاتنا</b></button>'+
   '<button class="tile" data-t="qn"><b><i class="ic ic-sparkle"></i> قد إيه تعرفني</b><span>واحد يجاوب والتاني يخمّن، والنتيجة تظهر لكم سوا.</span></button>'+
   '<button class="tile" data-t="kn"><b><i class="ic ic-heart"></i> خمّن عني: حاجات وأغاني</b><span>اختيارات وأغاني، والتاني يخمّن، والنتيجة سوا.</span></button>'+
+  '<button class="tile" data-t="race"><b>⚡ تحدي السرعة</b><span>حرف وسؤال وفزورة. اللي يجاوب الأول ياخد النقطة.</span></button>'+
+  '<button class="tile" data-t="mem"><b>🗝️ تحدي الذكريات</b><span>فاكر أول مرة؟ شوفوا مين فاكر التفاصيل.</span></button>'+
+  '<button class="tile" data-t="fill"><b>✏️ تحدي التكميل</b><span>كمّلوا الجمل وشوفوا اتفقتوا في كام واحدة.</span></button>'+
+  '<button class="tile" data-t="song"><b>🎵 أغنية عشوائية</b><span>أغنية تختارها اللعبة وتشتغل عندكم الاتنين.</span></button>'+
   '<p class="mute" style="text-align:center;font-size:14px">كود الغرفة: <span style="direction:ltr;display:inline-block">'+esc(mbFmt(MB.code))+'</span></p>');
   wireGo();
   onAll('[data-t]',function(e){
@@ -1088,6 +1100,10 @@ function liveStart(id){
   if(id==='ag')agreeIntro(null);
   else if(id==='qn'){MB.answering=true;liveQnIntro()}
   else if(id==='kn'){MB.answering=true;liveKnIntro()}
+  else if(id==='race'){chRaceIntro()}
+  else if(id==='mem'){chStart('mem')}
+  else if(id==='fill'){chStart('fill')}
+  else if(id==='song'){chSongHome()}
   else testStart(id,null);
 }
 function livePing(i,n){if(MB.ok&&MB.on)mbPub({k:'prog',f:MB.id,i:i,n:n},false)}
@@ -1108,11 +1124,248 @@ function liveFinish(r){
 }
 function mbCompare(tid,a,b){
   if(MB.shown)return;MB.shown=true;MB.on=false;
-  if(tid==='ag')agreeCompare(a,b,'',false);else compareView(tid,a,b,'',false);
+  if(tid==='ag')agreeCompare(a,b,'',false);
+  else if(tid==='mem'||tid==='fill')chCompare(tid,a,b);
+  else compareView(tid,a,b,'',false);
 }
 function mbMaybeDone(){if(MB.state&&MB.state.a&&MB.state.b)mbCompare(MB.state.tid,MB.state.a,MB.state.b)}
 if(!MB.keep)MB.keep=setInterval(function(){if(MB.ok&&MB.ws&&MB.ws.readyState===1){try{MB.ws.send(new Uint8Array([0xC0,0x00]))}catch(e){}}},25000);
 document.addEventListener('visibilitychange',function(){if(!document.hidden&&MB.code&&!MB.ok&&!MB.dead){mbConnect(function(){mbSub();if(MB.state)mbRoom(MB.state)},true)}});
+
+/* ---------- قسم تحدي ---------- */
+var CH={
+ letters:['ب','ت','ج','ح','خ','د','ر','س','ش','ص','ط','ع','ف','ق','ك','ل','م','ن','ه','و','ي','ز','غ','ض'],
+ cats:['اسم','بلد','نبات','حيوان'],
+ quiz:[
+  {q:'٧ + ٨ = كام؟',o:['١٥','١٦','١٤','١٣'],a:0},
+  {q:'٣ × ٤ = كام؟',o:['١٢','١٤','١٠','١١'],a:0},
+  {q:'نص ٥٠ = كام؟',o:['٢٥','٢٠','٣٠','١٥'],a:0},
+  {q:'«القرد في عين أمه ...»',o:['غزال','أسد','فيل','قطة'],a:0},
+  {q:'«الجار قبل ...»',o:['الدار','الفلوس','الأكل','السفر'],a:0},
+  {q:'«اللي على راسه بطحة ...»',o:['بيحسس عليها','بيخبيها','بينساها','بيقولها'],a:0}
+ ],
+ scr:[
+  {w:'قمر',h:'حاجة في السما بتظهر بالليل'},
+  {w:'بحر',h:'حاجة واسعة وميّة وملح'},
+  {w:'ورد',h:'بتديه في المناسبات'},
+  {w:'شمس',h:'بتنور النهار'},
+  {w:'قلب',h:'بيدق في صدرك'},
+  {w:'نور',h:'بيفتح اللي بيقفله الظلام'}
+ ],
+ rid:[
+  {q:'حاجة بتزيد لما تاخد منها. إيه هي؟',o:['حفرة','مية','وقت','ملح'],a:0},
+  {q:'له أسنان ومش بيعض. إيه هو؟',o:['مشط','تمساح','ساعة','سلم'],a:0},
+  {q:'كل ما تمشي معاه يمشي، وكل ما تقف يقف. إيه هو؟',o:['الظل','الهوا','الموية','الصوت'],a:0},
+  {q:'بتلمسها فبتصرخ ومش بتوجع. إيه هي؟',o:['الجرس','الباب','النار','الشوكة'],a:0},
+  {q:'أخضر في الأرض، أسود في السوق، أحمر في البيت. إيه هو؟',o:['الشاي','الليمون','الطماطم','القهوة'],a:0},
+  {q:'له بيت بيمشي بيه. إيه هو؟',o:['السلحفاة','النملة','القطة','الحصان'],a:0}
+ ],
+ mem:[
+  {t:'أول مرة اتقابلتوا',qs:[{q:'فين كان أول لقاء؟',o:['قهوة','بيت الأهل','مطعم','مكان تاني']},{q:'مين بدأ الكلام؟',o:['أنا','هو/هي','الاتنين','محدش فاكر']},{q:'إيه أول حاجة لاحظتها؟',o:['الضحكة','الصوت','اللبس','العيون']}]},
+  {t:'أول مكالمة طالت',qs:[{q:'مين اللي اتصل؟',o:['أنا','هو/هي','الاتنين','محدش فاكر']},{q:'فضلتوا قد إيه؟',o:['أقل من ساعة','ساعة تقريبًا','لحد الفجر','نسينا الوقت']},{q:'كان وقتها إيه؟',o:['بالليل','بعد الضهر','الصبح','مش فاكر']}]},
+  {t:'أول خروجة',qs:[{q:'رحتوا فين؟',o:['مكان هادي','سينما','أكل برّه','مشوار عادي']},{q:'مين اختار المكان؟',o:['أنا','هو/هي','الاتنين','الصدفة']},{q:'إيه أحلى حاجة حصلت؟',o:['ضحكنا كتير','اتكلمنا بجد','قعدنا ساكتين','مش عارف']}]}
+ ],
+ fill:[
+  {t:'لو الدنيا زحمة، أنا محتاج منك ...',o:['٥ دقايق سكوت','حضنة','كلمة حلوة','نسيب البيت شوية']},
+  {t:'أول حاجة بعملها لما أزعل إني ...',o:['أسكت','أتكلم على طول','أخرج أمشي','أحتاج حضن']},
+  {t:'أحلى حاجة في يومي بتبقى لما ...',o:['نتكلم','نضحك سوا','تقولي حاجة حلوة','نعمل حاجة سوا']},
+  {t:'لما نتخانق، اللي بيهديني إني ...',o:['أسمع منك','أعتذر الأول','أخد وقت وأرجع','حضنة وبس']},
+  {t:'حاجة صغيرة لو عملتها هتفرق معايا ...',o:['رسالة في وسط اليوم','فنجان قهوة','تسألني عن يومي','تفاجئني بحاجة']},
+  {t:'بحس إننا فريق لما ...',o:['نخطط سوا','نقف في ضهر بعض','نضحك على نفس الحاجة','نخلص مشكلة سوا']}
+ ]
+};
+function pick(a){return a[Math.floor(Math.random()*a.length)]}
+function snorm(x){return String(x||'').replace(/[أإآٱ]/g,'ا').replace(/ى/g,'ي').replace(/ة/g,'ه').replace(/[\u064B-\u0652\u0640]/g,'').replace(/\s+/g,' ').trim()}
+function chHome(){
+  render(top('home')+'<div class="hero"><i class="ic ic-sparkle"></i></div><h2 style="text-align:center">تحدي</h2>'+
+  '<p class="mute" style="text-align:center">ألعاب سريعة بينكم. تحدي السرعة بيتلعب جوه الغرفة، والباقي في الغرفة أو بلينك.</p>'+
+  '<button class="tile" data-go="#/race"><b>⚡ تحدي السرعة</b><span>حرف وسؤال وفزورة وكلمة متلخبطة. اللي يجاوب الأول ياخد النقطة.</span></button>'+
+  '<button class="tile" data-go="#/mem"><b>🗝️ تحدي الذكريات</b><span>فاكر أول مرة؟ شوفوا مين فاكر التفاصيل زي التاني.</span></button>'+
+  '<button class="tile" data-go="#/fill"><b>✏️ تحدي التكميل</b><span>جملة ناقصة، كمّلها، وشوفوا اتفقتوا ولا لأ.</span></button>'+
+  '<button class="tile" data-go="#/song"><b>🎵 أغنية عشوائية</b><span>اللعبة تختار أغنية وتشغّلها لكم الاتنين في نفس اللحظة.</span></button>');
+  wireGo();
+}
+/* --- تحدي السرعة --- */
+var RC={i:0,my:0,other:0,t0:0,done:false};
+function chRaceIntro(){
+  render(top('home')+'<div class="hero"><i class="ic ic-sparkle"></i></div><h2 style="text-align:center">تحدي السرعة</h2>'+
+  '<p class="mute" style="text-align:center">٥ جولات: حرف، سؤال سريع، فزورة، وكلمة متلخبطة. أول واحد يجاوب صح ياخد النقطة.</p>'+
+  (MB.on?'':'<p class="mute" style="text-align:center">ده بيتلعب في الغرفة المباشرة عشان تشوفوا مين أسرع.</p>')+
+  '<button class="btn" id="go">يلا نبدأ</button>');
+  if(!MB.on){on('#go',function(){location.hash='#/live'});return}
+  on('#go',function(){RC={i:0,my:0,other:0};var r=chNewRound(0);mbPub({k:'ch',f:MB.id,g:'race',i:0,r:r},true);chRaceRound(r,0)});
+}
+function chNewRound(i){
+  var t=i%4;
+  if(t===0)return {ty:'let',L:pick(CH.letters),c:pick(CH.cats)};
+  if(t===1){var q=pick(CH.quiz);return {ty:'mcq',p:q.q,o:q.o,a:q.a}}
+  if(t===2){var s=pick(CH.scr),l=s.w.split(''),k,j,x;
+    for(k=l.length-1;k>0;k--){j=Math.floor(Math.random()*(k+1));x=l[k];l[k]=l[j];l[j]=x}
+    return {ty:'scr',p:l.join(' '),w:s.w,h:s.h}}
+  var r=pick(CH.rid);return {ty:'mcq',p:r.q,o:r.o,a:r.a};
+}
+function chRaceRound(r,i){
+  RC.done=false;RC.t0=Date.now();RC.i=i;
+  var head='<div class="bar"><i style="width:'+((i+1)/5*100)+'%"></i></div><p class="mute">جولة '+ar(i+1)+' من ٥ · أنت '+ar(RC.my)+' · '+esc((MB.other&&MB.other.n)||'التاني')+' '+ar(RC.other)+'</p>';
+  var body='';
+  if(r.ty==='let')body='<div class="q">اكتب '+esc(r.c)+' بيبدأ بحرف «'+esc(r.L)+'»</div><input id="ra" maxlength="30" placeholder="اكتب بسرعة…"><button class="btn" id="rs">جاوبت</button>';
+  else if(r.ty==='scr')body='<div class="q">كوّن كلمة من الحروف: '+esc(r.p)+'<br><span class="mute">'+esc(r.h)+'</span></div><input id="ra" maxlength="30" placeholder="الكلمة…"><button class="btn" id="rs">جاوبت</button>';
+  else body='<div class="q">'+esc(r.p)+'</div>'+r.o.map(function(x,k){return '<button class="tile" data-ro="'+k+'"><b style="margin:0;font-size:18px">'+esc(x)+'</b></button>'}).join('');
+  render(top('home')+head+body);
+  var t0=Date.now();
+  function win(){if(RC.done)return;RC.done=true;RC.my++;mbPub({k:'chans',f:MB.id,r:i,ok:1,ms:Date.now()-t0},false);chRaceWin()}
+  if(r.ty==='let'||r.ty==='scr'){
+    on('#rs',function(){
+      var v=(app.querySelector('#ra').value||'').trim();
+      if(!v){toast('اكتب حاجة');return}
+      var ok=r.ty==='let'?(v.length>1&&snorm(v).charAt(0)===snorm(r.L).charAt(0)):(snorm(v)===snorm(r.w));
+      if(ok)win();else toast('مش صح، جرّب تاني');
+    });
+    var el=app.querySelector('#ra');if(el)el.focus();
+  }else{
+    onAll('[data-ro]',function(e){if(parseInt(e.getAttribute('data-ro'),10)===r.a)win();else toast('مش صح، جرّب تاني')});
+  }
+}
+function chRaceWin(){
+  render(top('home')+'<div class="hero"><i class="ic ic-sparkle"></i></div><h2 style="text-align:center">سبقت! نقطة ليك</h2>'+
+  '<p class="mute" style="text-align:center">أنت '+ar(RC.my)+' · '+esc((MB.other&&MB.other.n)||'التاني')+' '+ar(RC.other)+'</p>'+
+  '<p class="mute" id="lvb" style="text-align:center;font-size:14px">مستني الجولة اللي بعدها…</p>');
+  if(MB.id===MB.hostId)setTimeout(chRaceNext,1400);
+}
+function chRaceLose(){
+  render(top('home')+'<div class="hero"><i class="ic ic-hourglass"></i></div><h2 style="text-align:center">'+esc((MB.other&&MB.other.n)||'التاني')+' سبقك</h2>'+
+  '<p class="mute" style="text-align:center">أنت '+ar(RC.my)+' · '+esc((MB.other&&MB.other.n)||'التاني')+' '+ar(RC.other)+'</p>'+
+  '<p class="mute" id="lvb" style="text-align:center;font-size:14px">مستني الجولة اللي بعدها…</p>');
+}
+function chRaceNext(){
+  RC.i++;
+  if(RC.i>=5)return chRaceEnd();
+  var r=chNewRound(RC.i);mbPub({k:'ch',f:MB.id,g:'race',i:RC.i,r:r},true);chRaceRound(r,RC.i);
+}
+function chRaceEnd(){
+  var w=RC.my>RC.other?'كسبت الجولة!':(RC.my<RC.other?'التاني كسب الجولة':'تعادل');
+  render(top('home')+'<div class="hero"><i class="ic ic-sparkle"></i></div><h2 style="text-align:center">'+w+'</h2>'+
+  '<div class="sec" style="text-align:center"><h3 style="margin:0">أنت '+ar(RC.my)+' · '+esc((MB.other&&MB.other.n)||'التاني')+' '+ar(RC.other)+'</h3></div>'+
+  '<button class="btn" id="ag">جولة تانية</button><button class="btn ghost" data-go="home">الرئيسية</button>');
+  wireGo();
+  on('#ag',function(){RC={i:0,my:0,other:0};var r=chNewRound(0);mbPub({k:'ch',f:MB.id,g:'race',i:0,r:r},true);chRaceRound(r,0)});
+}
+/* --- تحدي الذكريات والتكميل --- */
+var CHP=null;
+function chStart(kind){if(kind==='mem')chMemQ();else chFillQ()}
+function chMemQ(){
+  var set=CH.mem[0];
+  render(top('home')+'<div class="hero"><i class="ic ic-heart"></i></div><h2 style="text-align:center">تحدي الذكريات</h2>'+
+  '<p class="mute" style="text-align:center">'+esc(set.t)+' · جاوب لوحدك، وبعدها نشوف مين فاكر التفاصيل زي التاني.</p>'+
+  set.qs.map(function(q,i){return '<p class="mute">'+esc(q.q)+'</p><div class="chips">'+q.o.map(function(x,k){return '<button data-mq="'+i+':'+k+'">'+esc(x)+'</button>'}).join('')+'</div>'}).join('')+
+  whoBlock()+'<button class="btn" id="go">خلصت</button>');
+  wireGo();wireWho();
+  var sel={};
+  onAll('[data-mq]',function(e){var p=e.getAttribute('data-mq').split(':');sel[p[0]]=parseInt(p[1],10);
+    [].forEach.call(app.querySelectorAll('[data-mq]'),function(b){if(b.getAttribute('data-mq').split(':')[0]===p[0])b.classList.remove('on')});e.classList.add('on')});
+  on('#go',function(){
+    if(!readWho())return;
+    if(Object.keys(sel).length<set.qs.length){toast('جاوب كل الأسئلة');return}
+    var mine={n:me.name||'',g:me.g,ans:set.qs.map(function(_,i){return sel[i]})};
+    if(MB.on){liveFinish(mine);return}
+    if(CHP){var pn=CHP;CHP=null;chCompare('mem',{n:pn.n,ans:pn.m},mine);return}
+    enc({t:'mem',n:mine.n,g:mine.g,m:mine.ans}).then(function(code){
+      var url=base()+'#/mem='+code;
+      render(top('home')+'<div class="hero"><i class="ic ic-heart"></i></div><h2 style="text-align:center">جاهز. ابعت اللينك للتاني</h2>'+
+      '<button class="btn" id="sh">ابعت اللينك</button><button class="btn alt" id="cp">انسخ اللينك</button>'+
+      '<textarea class="link" readonly id="lk">'+esc(url)+'</textarea>');
+      on('#sh',function(){share(url,'تحدي الذكريات')});on('#cp',function(){copy(url)});
+      app.querySelector('#lk').addEventListener('focus',function(e){e.target.select()});
+    });
+  });
+}
+function chFillQ(){
+  var set=CH.fill;
+  render(top('home')+'<div class="hero"><i class="ic ic-chat"></i></div><h2 style="text-align:center">تحدي التكميل</h2>'+
+  '<p class="mute" style="text-align:center">كمّل الجمل دي لوحدك، وبعدها نشوف اتفقتوا في كام واحدة.</p>'+
+  set.map(function(q,i){return '<p class="mute">'+esc(q.t)+'</p><div class="chips">'+q.o.map(function(x,k){return '<button data-fq="'+i+':'+k+'">'+esc(x)+'</button>'}).join('')+'</div>'}).join('')+
+  whoBlock()+'<button class="btn" id="go">خلصت</button>');
+  wireGo();wireWho();
+  var sel={};
+  onAll('[data-fq]',function(e){var p=e.getAttribute('data-fq').split(':');sel[p[0]]=parseInt(p[1],10);
+    [].forEach.call(app.querySelectorAll('[data-fq]'),function(b){if(b.getAttribute('data-fq').split(':')[0]===p[0])b.classList.remove('on')});e.classList.add('on')});
+  on('#go',function(){
+    if(!readWho())return;
+    if(Object.keys(sel).length<set.length){toast('كمّل كل الجمل');return}
+    var mine={n:me.name||'',g:me.g,ans:set.map(function(_,i){return sel[i]})};
+    if(MB.on){liveFinish(mine);return}
+    if(CHP){var pn2=CHP;CHP=null;chCompare('fill',{n:pn2.n,ans:pn2.m},mine);return}
+    enc({t:'fill',n:mine.n,g:mine.g,m:mine.ans}).then(function(code){
+      var url=base()+'#/fill='+code;
+      render(top('home')+'<div class="hero"><i class="ic ic-chat"></i></div><h2 style="text-align:center">جاهز. ابعت اللينك للتاني</h2>'+
+      '<button class="btn" id="sh">ابعت اللينك</button><button class="btn alt" id="cp">انسخ اللينك</button>'+
+      '<textarea class="link" readonly id="lk">'+esc(url)+'</textarea>');
+      on('#sh',function(){share(url,'تحدي التكميل')});on('#cp',function(){copy(url)});
+      app.querySelector('#lk').addEventListener('focus',function(e){e.target.select()});
+    });
+  });
+}
+function chCompare(kind,a,b){
+  var set=kind==='mem'?CH.mem[0].qs:CH.fill;
+  var same=0,rows='';
+  set.forEach(function(q,i){
+    var x=a.ans[i],y=b.ans[i],eq=(x===y);if(eq)same++;
+    rows+='<div class="item"><div class="qq">'+esc(q.q||q.t)+'</div><div><b>'+esc(a.n)+':</b> '+esc(q.o[x]||'—')+'</div><div><b>'+esc(b.n)+':</b> '+esc(q.o[y]||'—')+'</div>'+(eq?'<div class="mute">اتفقتوا</div>':'')+'</div>';
+  });
+  render(top('home')+'<div class="hero"><i class="ic ic-heart"></i></div><h2 style="text-align:center">'+esc(a.n)+' و'+esc(b.n)+'</h2>'+
+  '<div class="sec" style="text-align:center"><h3 style="margin:0">اتفقتوا في</h3><div style="font-size:44px;font-weight:800;color:var(--gold)">'+ar(same)+' من '+ar(set.length)+'</div>'+
+  '<p class="mute">'+(same===set.length?'نفس التفاصيل بالظبط.':'الاختلاف مش مشكلة، ده أول حاجة تتكلموا فيها.')+'</p></div>'+
+  '<div class="sec">'+rows+'</div><button class="btn ghost" data-go="home">الرئيسية</button>');
+  wireGo();
+}
+/* --- أغنية عشوائية على يوتيوب --- */
+var SONGY={'تملي معاك – عمرو دياب':'EgmXTmj62ic','نور العين – عمرو دياب':'f7fmf4SDv4I','وحشتيني – عمرو دياب':'JXAP2nChOjM','قمرين – عمرو دياب':'z6RC2T3Q7rs','أحلى حاجة فيكي – محمد حماقي':'RkZXejhXzGw','بعيد عنك – أم كلثوم':'cV-wTnQBIDg','أنت عمري – أم كلثوم':'YIQtnU3pkS0','الأطلال – أم كلثوم':'5z8LvG5tfOE','ألف ليلة وليلة – أم كلثوم':'Y1Pr0KPeQio','أهواك – عبد الحليم حافظ':'Od6LJhVvNOI','سواح – عبد الحليم حافظ':'I-WghvNT0Po','فاتت جنبنا – عبد الحليم حافظ':'uFajulewles','قارئة الفنجان – عبد الحليم حافظ':'XijTtfykd2I','كل ده كان ليه – محمد عبد الوهاب':'OcugzrSd_4I','مدرسة الحب – كاظم الساهر':'5aIJgCxrhTQ','زيديني عشقاً – كاظم الساهر':'ACXtwSqQOxw','الأماكن – محمد عبده':'MBb_nic_3BU','أبشر من عيوني – راشد الماجد':'lJzlUxcfoOU','كيفك إنت – فيروز':'8hqB5Y2gIsw','يا مرسال المراسيل – فيروز':'brbKVlG_HEw','أنا عندي حنين – فيروز':'vlEzdveMcFE','آه يا ليل – شيرين':'R8I3FOX7aZY'};
+var YT={ready:false,loading:false,pending:null,player:null,cur:null,skip:0};
+window.onYouTubeIframeAPIReady=function(){YT.ready=true;if(YT.pending){var f=YT.pending;YT.pending=null;f()}};
+function chYtApi(cb){
+  if(window.YT&&window.YT.Player)return cb();
+  YT.pending=cb;
+  if(!YT.loading){YT.loading=true;var s=document.createElement('script');s.src='https://www.youtube.com/iframe_api';document.body.appendChild(s)}
+}
+function chSongPickable(){var out=[];SONGS.forEach(function(t){if(SONGY[t])out.push({t:t,y:SONGY[t]})});return out}
+function chSongHome(){
+  render(top('home')+'<div class="hero"><i class="ic ic-heart"></i></div><h2 style="text-align:center">أغنية عشوائية</h2>'+
+  '<p class="mute" style="text-align:center">اللعبة تختار أغنية من القايمة وتشغّلها. في الغرفة بتشتغل عندكم الاتنين في نفس اللحظة.</p>'+
+  '<button class="btn" id="pl">شغّل أغنية</button>'+
+  (MB.on?'<p class="mute" style="text-align:center">'+esc((MB.other&&MB.other.n)||'التاني')+' هيلاقيها بتشتغل عنده كمان.</p>':'')+
+  '<button class="btn ghost" data-go="home">الرئيسية</button>');
+  wireGo();
+  on('#pl',function(){chSongPick()});
+}
+function chSongPick(){
+  var list=chSongPickable(),s=pick(list);
+  if(YT.cur&&list.length>1){var g=0;while(s.t===YT.cur.t&&g++<10)s=pick(list)}
+  if(MB.on)mbPub({k:'ch',f:MB.id,g:'song',v:s.y,t:s.t},true);
+  chSongPlay(s.y,s.t);
+}
+function chSongPlay(id,title){
+  YT.cur={y:id,t:title};
+  render(top('home')+'<div class="hero"><i class="ic ic-heart"></i></div><h2 style="text-align:center">'+esc(title)+'</h2>'+
+  '<div id="ytp" style="width:100%;aspect-ratio:16/9;background:#000;border-radius:16px;overflow:hidden"></div>'+
+  '<p class="mute" style="text-align:center;margin-top:8px">لو مشتغلتش، افتحها على يوتيوب أو جرّب أغنية تانية.</p>'+
+  '<a class="btn alt" href="https://www.youtube.com/watch?v='+encodeURIComponent(id)+'" target="_blank" rel="noopener" style="display:block;text-align:center;text-decoration:none">افتحها على يوتيوب</a>'+
+  '<button class="btn" id="nx">أغنية تانية</button>');
+  on('#nx',function(){chSongPick()});
+  chYtApi(function(){
+    try{
+      if(YT.player&&YT.player.loadVideoById){YT.player.loadVideoById(id);return}
+      YT.player=new YT.Player('ytp',{videoId:id,playerVars:{autoplay:1,playsinline:1,rel:0},events:{onError:function(){chSongBad()}}});
+    }catch(e){toast('المشغل مش راضي يشتغل')}
+  });
+}
+function chSongBad(){
+  YT.skip++;
+  if(YT.skip>4){toast('يوتيوب رافض يشغّل الأغاني دي، افتحها من الزرار');return}
+  toast('الأغنية دي مش بتشتغل جوه اللعبة، بنجيب غيرها');
+  var s=pick(chSongPickable());
+  if(MB.on)mbPub({k:'ch',f:MB.id,g:'song',v:s.y,t:s.t},true);
+  chSongPlay(s.y,s.t);
+}
 
 /* موجه */
 function route(){
@@ -1121,6 +1374,13 @@ function route(){
   if(m=h.match(/^#\/t=(.+)$/))return dec(m[1]).then(function(d){if(d.t==='ag')agreeIntro({n:d.n,g:d.g,m:d.m});else testStart(d.t,{n:d.n,g:d.g,s:d.s})},function(){toast('اللينك ناقص أو مقطوع');home()});
   if(m=h.match(/^#\/cmp=(.+)$/))return dec(m[1]).then(function(d){if(d.t==='ag')agreeCompare(d.a,d.b,'',false);else compareView(d.t,d.a,d.b,'',false)},function(){toast('اللينك ناقص أو مقطوع');home()});
   if(m=h.match(/^#\/live\/([A-Za-z0-9]+)$/))return mbJoinWith(m[1]);
+  if(m=h.match(/^#\/ch$/))return chHome();
+  if(m=h.match(/^#\/race$/))return chRaceIntro();
+  if(m=h.match(/^#\/mem$/))return chStart('mem');
+  if(m=h.match(/^#\/fill$/))return chStart('fill');
+  if(m=h.match(/^#\/song$/))return chSongHome();
+  if(m=h.match(/^#\/mem=(.+)$/))return dec(m[1]).then(function(d){CHP=d;chStart('mem')},function(){toast('اللينك ناقص أو مقطوع');home()});
+  if(m=h.match(/^#\/fill=(.+)$/))return dec(m[1]).then(function(d){CHP=d;chStart('fill')},function(){toast('اللينك ناقص أو مقطوع');home()});
   if(h.indexOf('#/live')===0)return liveHome();
   if(h.indexOf('#/agree')===0)return agreeHome();
   if(h.indexOf('#/mine')===0)return mineStart();
