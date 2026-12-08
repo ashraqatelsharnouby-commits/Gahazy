@@ -439,11 +439,11 @@ function rankOf(sc){return sc.map(function(v,i){return i}).sort(function(a,b){re
 function ordn(i){return ['الأولى','التانية','التالتة','الرابعة','الخامسة'][i]}
 function tcFrom(tid,set){var t=T[tid];var sc=t.keys.map(function(){return 0});var cnt=t.keys.map(function(){return 0});if(t.sc)t.sc.forEach(function(q){q[1].forEach(function(o,k){var key=o instanceof Array?o[0]:k;if(cnt[key]!=null)cnt[key]++})});(set||[]).forEach(function(i){if(sc[i]!=null)sc[i]++});if(t.norm){sc=sc.map(function(v,k){return cnt[k]?v/cnt[k]:0})}return sc}
 function testHome(){
-  render(top()+tabs('t')+'<h1>اختباراتنا</h1><p class="mute">كل واحد فيكم يعمل الاختبار على موبايله، وبعدين تشوفوا الفرق بينكم وإزاي تتعاملوا معاه. مفيش نتيجة صح ولا غلط.</p>'+
+  render(top()+tabs('t')+'<h1>اختباراتنا</h1><p class="mute">أحسن طريقة: افتحوا غرفة والعبوا كل حاجة سوا في نفس اللحظة. ولو مش متاح، كل واحد يعمل الاختبار على موبايله وتبعته للتاني.</p>'+
+  '<button class="tile" data-go="#/live"><b><i class="ic ic-signal"></i> مباشر مع بعض: كل حاجة في غرفة واحدة</b><span>الاختبارات، التحديات، الكروت، الأغاني، والمايك. الاتنين يشوفوا نفس الحاجة في نفس الوقت.</span></button>'+
   '<button class="tile" data-go="#/me"><b><i class="ic ic-heart"></i> خمّن عني: حاجات محتاجة شغل وأغاني</b><span>تختار حاجاتك وأغانيك، والتاني يخمّن، واللعبة تحسب كام حاجة عرفها صح.</span></button>'+
   TORD.map(function(id){return '<button class="tile" data-go="#/test='+id+'"><b>'+T[id].emoji+' '+T[id].title+'</b><span>'+T[id].desc+'</span></button>'}).join('')+
   '<button class="tile" data-go="#/ch"><b>⚡ تحدي</b><span>سرعة، ذكريات، تكميل، وأغنية عشوائية تشتغل عندكم الاتنين.</span></button>'+
-  '<button class="tile" data-go="#/live"><b><i class="ic ic-signal"></i> مباشر مع بعض</b><span>كود غرفة والاتنين يعملوا الاختبار سوا. لو ماشتغلش، اللينك دايماً موجود.</span></button>'+
   '<button class="tile" data-go="#/code"><b><i class="ic ic-mail"></i> جالك لينك من الطرف التاني؟</b><span>الصقه هنا.</span></button>'+
   '<p class="note">مفيش حاجة بتتحفظ على أي سيرفر. النتيجة بتتنقل جوه اللينك.</p>');
   wireGo();
@@ -1143,6 +1143,7 @@ function mbDec(str){
   var u=b64d(str),iv=u.slice(0,12),ct=u.slice(12);
   return crypto.subtle.decrypt({name:'AES-GCM',iv:iv},MB.key,ct).then(function(pt){return JSON.parse(TD2.decode(pt))});
 }
+function mbSave(){try{if(MB.state)ls.set('cg_room_'+MB.code,JSON.stringify(MB.state))}catch(e){}}
 function mbReset(){
   MB.dead=true;try{if(MB.ws)MB.ws.close()}catch(e){}
   MB.ws=null;MB.ok=false;MB.on=false;MB.state=null;MB.tid='';MB.mine=null;MB.other=null;MB.shown=false;MB.picking=false;MB.code='';MB.topic='';MB.key=null;MB.hostId='';MB.tries=0;MB.ready=false;MB.answering=false;MB.guessing=false;MB.waiting=false;MB.ans=null;pttShow(false);
@@ -1193,6 +1194,7 @@ function mbHandle(msg){
   if(msg.k==='ch'){
     if(msg.g==='race'){chRaceRound(msg.r,msg.i)}
     else if(msg.g==='song'){chSongPlay(msg.v,msg.t)}
+    else if(msg.g==='card'){chCardShow(msg.i)}
     return;
   }
   if(msg.k==='chans'){if(msg.f===MB.id)return;if(msg.ok){RC.other++;chRaceLose()}return}
@@ -1200,7 +1202,7 @@ function mbHandle(msg){
 }
 function mbRoom(st){
   if(!st||st.k!=='room')return;
-  MB.state=st;if(st.host)MB.hostId=st.host;
+  MB.state=st;if(st.host)MB.hostId=st.host;mbSave();
   if(st.tid==='qn'||st.tid==='kn'){liveGuessRoom(st);return}
   var mineKey=(MB.id===MB.hostId)?'a':'b',otherKey=mineKey==='a'?'b':'a';
   if(st.tid&&st[mineKey]&&st[otherKey]){mbCompare(st.tid,st.a,st.b);return}
@@ -1266,6 +1268,8 @@ function mbJoinWith(raw){
       mbPub({k:'hello',f:MB.id,n:me.name||'',g:me.g||''},false);
       setTimeout(function(){
         if(MB.state||MB.dead)return;
+        var raw=null;try{raw=ls.get('cg_room_'+MB.code)}catch(e){}
+        if(raw){try{var st0=JSON.parse(raw);if(st0&&st0.host===MB.id){MB.hostId=MB.id;MB.state=st0;mbPub(st0,true);mbRoom(st0);return}}catch(e){}}
         mbPub({k:'hello',f:MB.id,n:me.name||'',g:me.g||''},false);
         setTimeout(function(){if(!MB.state&&!MB.dead)mbFail('مفيش غرفة بالكود ده. اتأكد من الكود كله، أو اطلب كود جديد.')},8000);
       },6000);
@@ -1283,11 +1287,13 @@ function mbPick(){
   '<button class="tile" data-t="mem"><b>🗝️ تحدي الذكريات</b><span>فاكر أول مرة؟ شوفوا مين فاكر التفاصيل.</span></button>'+
   '<button class="tile" data-t="fill"><b>✏️ تحدي التكميل</b><span>كمّلوا الجمل وشوفوا اتفقتوا في كام واحدة.</span></button>'+
   '<button class="tile" data-t="song"><b>🎵 أغنية عشوائية</b><span>أغنية تختارها اللعبة وتشتغل عندكم الاتنين.</span></button>'+
+  '<button class="tile" data-t="card"><b><i class="ic ic-cards"></i> كروت الكلام</b><span>كارت يظهر عندكم الاتنين في نفس اللحظة، واتكلموا فيه.</span></button>'+
   '<div class="sec" style="margin-top:10px"><h3><i class="ic ic-signal"></i> المايك</h3><p class="mute" style="margin:0">فيه زرار مايك تحت على الشمال. دوس عليه، اتكلم لحد ١٠ ثواني، ودوس تاني عشان تبعتها. التاني يلاقيها صوت جوّه اللعبة ويسمعها.</p></div>'+
   '<p class="mute" style="text-align:center;font-size:14px">كود الغرفة: <span style="direction:ltr;display:inline-block">'+esc(mbFmt(MB.code))+'</span></p>');
   wireGo();
   onAll('[data-t]',function(e){
     var id=e.getAttribute('data-t');MB.tid=id;MB.picking=false;MB.answering=false;MB.guessing=false;MB.waiting=false;MB.ans=null;MB.shown=false;MB.on=false;
+    MB.state={k:'room',host:MB.hostId,tid:id,a:null,b:null};mbSave();
     mbPub({k:'room',host:MB.hostId,tid:id,a:null,b:null},true);
     liveStart(id);
   });
@@ -1302,6 +1308,7 @@ function liveStart(id){
   else if(id==='mem'){chStart('mem')}
   else if(id==='fill'){chStart('fill')}
   else if(id==='song'){chSongHome()}
+  else if(id==='card'){chCardIntro()}
   else testStart(id,null);
 }
 function livePing(i,n){if(MB.ok&&MB.on)mbPub({k:'prog',f:MB.id,i:i,n:n},false)}
@@ -1311,7 +1318,7 @@ function liveFinish(r){
   var st=MB.state||{k:'room',host:MB.hostId,tid:MB.tid,a:null,b:null};
   var key=(MB.id===MB.hostId)?'a':'b',other=(key==='a')?'b':'a';
   var next={k:'room',host:MB.hostId,tid:MB.tid,a:st.a||null,b:st.b||null};
-  next[key]=r;MB.state=next;
+  next[key]=r;MB.state=next;mbSave();
   mbPub(next,true);
   if(next[other]){mbCompare(next.tid,next.a,next.b);return}
   render(top('home')+'<div class="hero"><i class="ic ic-hourglass"></i></div><h2 style="text-align:center">خلصت. مستني التاني…</h2>'+
@@ -1327,7 +1334,8 @@ function mbCompare(tid,a,b){
   else compareView(tid,a,b,'',false);
 }
 function mbMaybeDone(){if(MB.state&&MB.state.a&&MB.state.b)mbCompare(MB.state.tid,MB.state.a,MB.state.b)}
-if(!MB.keep)MB.keep=setInterval(function(){if(MB.ok&&MB.ws&&MB.ws.readyState===1){try{MB.ws.send(new Uint8Array([0xC0,0x00]))}catch(e){}}},25000);
+if(!MB.keep)MB.keep=setInterval(function(){if(MB.ok&&MB.ws&&MB.ws.readyState===1){try{MB.ws.send(new Uint8Array([0xC0,0x00]))}catch(e){}
+  if(MB.id&&MB.id===MB.hostId&&MB.state)mbPub(MB.state,true);}},25000);
 document.addEventListener('visibilitychange',function(){if(!document.hidden&&MB.code&&!MB.ok&&!MB.dead){mbConnect(function(){mbSub();if(MB.state)mbRoom(MB.state)},true)}});
 
 /* ---------- قسم تحدي ---------- */
@@ -1516,6 +1524,22 @@ function chCompare(kind,a,b){
   '<div class="sec">'+rows+'</div>'+roomBtn()+'<button class="btn ghost" data-go="home">الرئيسية</button>');
   wireGo();
 }
+/* --- كروت الكلام في الغرفة --- */
+function chCardShow(i){
+  var c=C[i];if(!c)return;
+  render(top('home')+'<div class="hero"><i class="ic ic-cards"></i></div><h2 style="text-align:center">كارت الكلام</h2>'+
+  '<div class="card"><div class="cat">'+CATS[c[0]]+'</div><div class="txt">'+esc(c[1](me.g||'m'))+'</div></div>'+
+  '<p class="mute" style="text-align:center">'+(MB.on?'الكارت ده ظاهر عند الاتنين. اتكلموا فيه وبعدين اسحبوا اللي بعده.':'اتكلموا فيه، وبعدين الكارت اللي بعده.')+'</p>'+
+  '<button class="btn" id="nx">كارت تاني</button>'+roomBtn()+'<button class="btn ghost" data-go="home">الرئيسية</button>');
+  wireGo();
+  on('#nx',function(){var j=Math.floor(Math.random()*C.length);if(MB.on&&MB.ok)mbPub({k:'ch',f:MB.id,g:'card',i:j},true);chCardShow(j)});
+}
+function chCardIntro(){
+  var i=Math.floor(Math.random()*C.length);
+  if(MB.ok)mbPub({k:'ch',f:MB.id,g:'card',i:i},true);
+  chCardShow(i);
+}
+
 /* --- أغنية عشوائية على يوتيوب --- */
 var SONGY={'تملي معاك – عمرو دياب':'EgmXTmj62ic','ولا على باله – عمرو دياب':'PtY5863gINw','يوم ما اتقابلنا – عمرو دياب':'iMZ1skkbUWI','بحبك أكتر – عمرو دياب':'PfS1rUsQKYE','أنا بحبك انت – رامي صبري':'anB-W-Sn50M','بقلبي معاك – رامي صبري':'OS3H3Srhoh8','قصة حب – رامي صبري':'BY35aMvIzwA','كل حاجة فيها حلوة – رامي صبري':'0OsKEBEoxBU','حب كل حياتي – إليسا':'5iezwFAPAXQ','أجمل إحساس – إليسا':'OT2K4KZArDM','مكتوبة ليك – إليسا':'fbK2ySlxAW4','يا واحشني – تامر حسني':'cvOgOjRZzr8','لأول مرة – تامر حسني':'hVFpk4bi9Kg','نور عيني – تامر حسني':'xVU1hOGh6yE','كلام عينيه – شيرين':'R8I3FOX7aZY','الوتر الحساس – شيرين':'KZYqugtbcG0','على بالي – شيرين':'8qQ3v0o-xPY','نص عمري – جورج وسوف':'Tn39YMcJUxg','حلف القمر – جورج وسوف':'hnK-frJO1X8','كلام الناس – جورج وسوف':'i3RpVA4YuxA','باسم الحب الجميل – جورج وسوف':'T93fo8SsKeg','بيتكلم عليّا – جورج وسوف':'mPL0B46eA10','الحب مخيف – جورج وسوف':'pfa2qHKNr08'};
 var YT={ready:false,loading:false,pending:null,player:null,cur:null,skip:0};
@@ -1633,4 +1657,4 @@ route();
 })();
 </script>
 </body>
-   </html>
+         </html>
