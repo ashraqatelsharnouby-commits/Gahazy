@@ -703,23 +703,64 @@ function agreeCompare(a,b,url,mine){
 
 /* ---------- خمّن عني: حاجات محتاجة شغل + الأغاني (بنسبة) ---------- */
 var WKL=T.wk.keys.concat(['التسرع في القرار','الخوف من الرفض','إهمال نفسي وقت الزحمة','الصوت العالي وقت الخلاف']);
-var KN={w:[],data:null};
-function wChips(){
-  return '<p class="mute">اختار ٥ حاجات محتاجة شغل</p><div class="chips" id="wch">'+
-  WKL.map(function(x,i){return '<button data-wk="'+i+'">'+esc(x)+'</button>'}).join('')+'</div>';
+var WKC=WKL.length;
+var SONGS=['تملي معاك – عمرو دياب','نور العين – عمرو دياب','وحشتيني – عمرو دياب','قمرين – عمرو دياب','أحلى حاجة فيكي – محمد حماقي','بعيد عنك – أم كلثوم','أنت عمري – أم كلثوم','الأطلال – أم كلثوم','ألف ليلة وليلة – أم كلثوم','أهواك – عبد الحليم حافظ','سواح – عبد الحليم حافظ','فاتت جنبنا – عبد الحليم حافظ','قارئة الفنجان – عبد الحليم حافظ','كل ده كان ليه – محمد عبد الوهاب','الجندول – محمد عبد الوهاب','مدرسة الحب – كاظم الساهر','زيديني عشقاً – كاظم الساهر','الأماكن – محمد عبده','يا طيب القلب – محمد عبده','أبشر من عيوني – راشد الماجد','كيفك إنت – فيروز','يا مرسال المراسيل – فيروز','أنا عندي حنين – فيروز','آه يا ليل – شيرين'];
+var KN={w:[],s:[],wx:'',guess:false,songsList:[]};
+function wName(i,o){return (i===WKC)?((o&&o.wx)||'حاجة كتبها بنفسه'):(WKL[i]||'')}
+function wChips(guess,wx){
+  return '<p class="mute">اختار ٥ حاجات محتاجة شغل <span id="wn">٠ من ٥</span></p><div class="chips" id="wch">'+
+   WKL.map(function(x,i){return '<button data-wk="'+i+'">'+esc(x)+'</button>'}).join('')+
+   (guess?'<button data-wk="'+WKC+'">'+esc(wx||'حاجة تانية')+'</button>':'<button data-wk="'+WKC+'" id="wko">أخرى</button>')+'</div>'+
+   (guess?'':'<div id="wbox" style="display:none;margin-top:8px"><input id="wx" maxlength="60" placeholder="اكتب الحاجة بنفسك"><button class="btn alt" id="wxadd" style="margin-top:8px">ضيفها</button></div>');
 }
-function songInputs(){
-  return [0,1,2,3,4].map(function(i){return '<input id="s'+i+'" placeholder="اسم الأغنية والمطرب" value="">'}).join('');
+function songChips(){
+  var L=KN.songsList;
+  return '<p class="mute">اختار ٥ أغاني بتحبها <span id="sn">٠ من ٥</span></p><div class="chips" id="sch">'+
+   L.map(function(x,i){return '<button data-sg="'+i+'">'+esc(x)+'</button>'}).join('')+
+   '<button data-sg="'+L.length+'" id="sgo">أخرى</button></div>'+
+   '<div id="sbox" style="display:none;margin-top:8px"><input id="sx" maxlength="60" placeholder="اسم الأغنية والمطرب"><button class="btn alt" id="sxadd" style="margin-top:8px">ضيفها</button></div>';
+}
+function knNum(){
+  var a=app.querySelector('#wn');if(a)a.textContent=ar(KN.w.length)+' من ٥';
+  var b=app.querySelector('#sn');if(b)b.textContent=ar(KN.s.length)+' من ٥';
 }
 function knWire(){
+  var L=KN.songsList;
   onAll('[data-wk]',function(e){
     var i=parseInt(e.getAttribute('data-wk'),10),k=KN.w.indexOf(i);
     if(k>-1){KN.w.splice(k,1);e.classList.remove('on')}
     else{if(KN.w.length>=5){toast('٥ بس');return}KN.w.push(i);e.classList.add('on')}
+    if(i===WKC&&!KN.guess){var b=app.querySelector('#wbox');if(b)b.style.display=(KN.w.indexOf(WKC)>-1)?'block':'none'}
+    knNum();
   });
-}
-function knReadSongs(){
-  return [0,1,2,3,4].map(function(i){var e=app.querySelector('#s'+i);return e?(e.value||'').trim():''});
+  onAll('[data-sg]',function(e){
+    var i=parseInt(e.getAttribute('data-sg'),10);
+    if(i>=L.length){var b=app.querySelector('#sbox');if(b){b.style.display='block';var x=app.querySelector('#sx');if(x)x.focus()}return}
+    var v=L[i],k=KN.s.indexOf(v);
+    if(k>-1){KN.s.splice(k,1);e.classList.remove('on')}
+    else{if(KN.s.length>=5){toast('٥ بس');return}KN.s.push(v);e.classList.add('on')}
+    knNum();
+  });
+  var wa=app.querySelector('#wxadd');
+  if(wa)wa.addEventListener('click',function(){
+    var x=app.querySelector('#wx'),v=(x&&x.value||'').trim();
+    if(!v){toast('اكتب الحاجة الأول');return}
+    KN.wx=v;
+    if(KN.w.indexOf(WKC)<0){if(KN.w.length>=5){toast('٥ بس');return}KN.w.push(WKC)}
+    var b=app.querySelector('#wko');if(b){b.textContent=v;b.classList.add('on')}
+    if(x)x.value='';
+    knNum();toast('اتضافت');
+  });
+  var sa=app.querySelector('#sxadd');
+  if(sa)sa.addEventListener('click',function(){
+    var x=app.querySelector('#sx'),v=(x&&x.value||'').trim();
+    if(!v){toast('اكتب اسم الأغنية');return}
+    if(KN.s.length>=5){toast('٥ بس');return}
+    if(KN.s.indexOf(v)<0)KN.s.push(v);
+    var b=app.querySelector('#sgo');if(b)b.classList.add('on');
+    if(x)x.value='';
+    knNum();toast('اتضافت');
+  });
 }
 function songNorm(x){
   return String(x||'').toLowerCase()
@@ -746,23 +787,24 @@ function songPairs(a,b){
   });
   return out;
 }
-function knForm(head,sub,songsLabel,cb){
-  KN={w:[],data:null};
+function knForm(head,sub,opts,cb){
+  opts=opts||{};
+  KN={w:[],s:[],wx:'',guess:!!opts.guess,songsList:SONGS.concat(opts.sExtra||[])};
   render(top('home')+'<div class="hero"><i class="ic ic-heart"></i></div><h2 style="text-align:center">'+esc(head)+'</h2>'+
-  '<p class="mute" style="text-align:center">'+esc(sub)+'</p>'+wChips()+'<p class="mute">'+esc(songsLabel)+'</p>'+songInputs()+
+  '<p class="mute" style="text-align:center">'+esc(sub)+'</p>'+wChips(KN.guess,opts.wlabel)+songChips()+
   whoBlock()+'<button class="btn" id="go">خلصت</button>');
   wireGo();wireWho();knWire();
   on('#go',function(){
     if(!readWho())return;
     if(KN.w.length!==5){toast('اختار ٥ حاجات');return}
-    var songs=knReadSongs();
-    if(songs.filter(function(x){return x}).length<5){toast('اكتب ٥ أغاني');return}
-    cb({n:me.name||'',g:me.g,w:KN.w.slice(),s:songs});
+    if(KN.w.indexOf(WKC)>-1&&!KN.wx&&!KN.guess){toast('اكتب الحاجة اللي في «أخرى»');return}
+    if(KN.s.length<5){toast('اختار ٥ أغاني');return}
+    cb({n:me.name||'',g:me.g,w:KN.w.slice(),s:KN.s.slice(),wx:KN.wx});
   });
 }
 function knStart(){
-  knForm('خمّن عني','اختار ٥ حاجات محتاجة شغل فيك، واكتب ٥ أغاني بتحبها. والتاني يخمّن، واللعبة تحسب كام حاجة عرفها صح.','الأغاني اللي بحبها (٥)',function(r){
-    enc({t:'kn',n:r.n,g:r.g,w:r.w,s:r.s}).then(function(code){
+  knForm('خمّن عني','اختار ٥ حاجات محتاجة شغل فيك، واختار ٥ أغاني بتحبها. والتاني يخمّن، واللعبة تحسب كام حاجة عرفها صح.',{guess:false},function(r){
+    enc({t:'kn',n:r.n,g:r.g,w:r.w,s:r.s,wx:r.wx}).then(function(code){
       var url=base()+'#/kn='+code;
       render(top()+'<div class="hero"><i class="ic ic-heart"></i></div><h2 style="text-align:center">جاهز. ابعت اللينك للتاني</h2>'+
       '<p class="mute" style="text-align:center">يخمّن اختياراتك وأغانيك، وبعدها هتشوفوا النتيجة سوا.</p>'+
@@ -777,7 +819,7 @@ function knStart(){
   });
 }
 function knGuess(d){
-  knForm(d.n+' '+s('كتب','كتبت',d.g)+' '+s('حاجاته','حاجاتها',d.g),'خمّن: أنهي ٣ حاجات محتاجة شغل فيه'+s('','ا',d.g)+'؟ وإيه الأغاني اللي '+s('بيحبها','بتحبها',d.g)+'؟','تخمينك لأغاني'+s('ه','ها',d.g)+' (٥)',function(r){
+  knForm(d.n+' '+s('كتب','كتبت',d.g)+' '+s('حاجاته','حاجاتها',d.g),'خمّن: أنهي ٥ حاجات محتاجة شغل فيه'+s('','ا',d.g)+'؟ وإيه الأغاني اللي '+s('بيحبها','بتحبها',d.g)+'؟',{guess:true,wlabel:d.wx,sExtra:(d.s||[]).filter(function(x){return SONGS.indexOf(x)<0})},function(r){
     enc({t:'knc',a:d,b:r}).then(function(code){knResult(d,r,base()+'#/knc='+code,true)});
   });
 }
@@ -791,7 +833,7 @@ function knResult(a,b,url,mine){
   var total=a.w.length+a.s.filter(function(x){return x}).length;
   var ok=wok.length+sok;
   var p=total?Math.round(ok/total*100):0;
-  var W=function(i){return '<div class="item"><b>'+esc(WKL[i])+'</b></div>'};
+  var W=function(i,o){return '<div class="item"><b>'+esc(wName(i,o))+'</b></div>'};
   var srows=a.s.map(function(x,i){
     var j=pairs[i];
     if(!x)return '';
@@ -800,9 +842,9 @@ function knResult(a,b,url,mine){
   }).join('');
   render(top()+'<div class="hero"><i class="ic ic-heart"></i></div><h2 style="text-align:center">'+esc(a.n)+' و'+esc(b.n)+'</h2>'+
   '<div class="sec" style="text-align:center"><h3 style="margin:0">النتيجة</h3><div style="font-size:46px;font-weight:800;color:var(--gold);line-height:1.2">'+ar(p)+'٪</div><p class="mute" style="margin:6px 0 0">'+qtier(p)+'</p><p class="mute" style="margin:6px 0 0">'+ar(ok)+' من '+ar(total)+' صح</p></div>'+
-  (wok.length?'<div class="sec g"><h3><i class="ic ic-check"></i> حاجات '+s('شافها','شافاها',a.g)+' في نفس'+s('ه','ها',a.g)+' وجبتها</h3>'+wok.map(W).join('')+'</div>':'')+
-  (wmiss.length?'<div class="sec t"><h3><i class="ic ic-chat"></i> حاجات '+s('شافها','شافاها',a.g)+' في نفس'+s('ه','ها',a.g)+' ومخمّنتش</h3>'+wmiss.map(W).join('')+'</div>':'')+
-  (wextra.length?'<div class="sec t"><h3>حاجات خمّنتها و'+s('هو','هي',a.g)+' مش '+s('شايفها','شايفاها',a.g)+'</h3>'+wextra.map(W).join('')+'<p class="mute">ده مش خطأ في التخمين، ده كلام يستاهل تقعدوا فيه.</p></div>':'')+
+  (wok.length?'<div class="sec g"><h3><i class="ic ic-check"></i> حاجات '+s('شافها','شافاها',a.g)+' في نفس'+s('ه','ها',a.g)+' وجبتها</h3>'+wok.map(function(i){return W(i,a)}).join('')+'</div>':'')+
+  (wmiss.length?'<div class="sec t"><h3><i class="ic ic-chat"></i> حاجات '+s('شافها','شافاها',a.g)+' في نفس'+s('ه','ها',a.g)+' ومخمّنتش</h3>'+wmiss.map(function(i){return W(i,a)}).join('')+'</div>':'')+
+  (wextra.length?'<div class="sec t"><h3>حاجات خمّنتها و'+s('هو','هي',a.g)+' مش '+s('شايفها','شايفاها',a.g)+'</h3>'+wextra.map(function(i){return W(i,b)}).join('')+'<p class="mute">ده مش خطأ في التخمين، ده كلام يستاهل تقعدوا فيه.</p></div>':'')+
   (srows?'<div class="sec g"><h3><i class="ic ic-check"></i> الأغاني</h3>'+srows+'</div>':'')+
   (mine?'<button class="btn" id="sh">ابعت النتيجة ل'+esc(a.n)+'</button><button class="btn alt" id="cp">انسخ لينك النتيجة</button>':'')+
   '<button class="btn ghost" data-go="home">الرئيسية</button>');
@@ -825,7 +867,7 @@ function liveQnIntro(){
   on('#go',function(){if(!readWho())return;qAsk(function(r){liveAnswer('qn',r)})});
 }
 function liveKnIntro(){
-  knForm('خمّن عني','إنت اللي هتختار حاجاتك وأغانيك، والتاني يخمّن. النتيجة تظهر لكم الاتنين هنا.','الأغاني اللي بحبها (٥)',function(r){liveAnswer('kn',r)});
+  knForm('خمّن عني','إنت اللي هتختار حاجاتك وأغانيك، والتاني يخمّن. النتيجة تظهر لكم الاتنين هنا.',{guess:false},function(r){liveAnswer('kn',r)});
 }
 function liveGuessIntro(st){
   var d=st.ans;
@@ -854,7 +896,7 @@ function liveGuessRoom(st){
       MB.guessing=true;MB.on=true;MB.tid=st.tid;MB.mine=null;MB.shown=false;
       if(st.tid==='qn'){liveGuessIntro(st)}
       else{
-        knForm(st.ans.n+' '+s('كتب','كتبت',st.ans.g)+' '+s('حاجاته','حاجاتها',st.ans.g),'خمّن: أنهي ٣ حاجات محتاجة شغل فيه'+s('','ا',st.ans.g)+'؟ وإيه الأغاني اللي '+s('بيحبها','بتحبها',st.ans.g)+'؟','تخمينك لأغاني'+s('ه','ها',st.ans.g)+' (٥)',function(v){liveGuessDone(st.tid,st.ans,v)});
+        knForm(st.ans.n+' '+s('كتب','كتبت',st.ans.g)+' '+s('حاجاته','حاجاتها',st.ans.g),'خمّن: أنهي ٥ حاجات محتاجة شغل فيه'+s('','ا',st.ans.g)+'؟ وإيه الأغاني اللي '+s('بيحبها','بتحبها',st.ans.g)+'؟',{guess:true,wlabel:st.ans.wx,sExtra:(st.ans.s||[]).filter(function(x){return SONGS.indexOf(x)<0})},function(v){liveGuessDone(st.tid,st.ans,v)});
       }
     }else{
       if(MB.waiting)return;MB.waiting=true;
