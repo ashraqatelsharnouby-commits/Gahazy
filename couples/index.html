@@ -1036,9 +1036,12 @@ function pttDone(){
     }
     return res;
   }).then(function(res){
-    var id='v'+Math.random().toString(36).slice(2,8),SZ=50000;
+    if(!res||!res.b64||!res.b64.length){pttState('idle');toast('التسجيل طلع فاضي، جرّب تاني');return}
+    var id='v'+Math.random().toString(36).slice(2,8),SZ=40000;
     var parts=Math.ceil(res.b64.length/SZ);
-    for(var i=0;i<parts;i++)mbPub({k:'vm',f:MB.id,id:id,i:i,n:parts,d:dur,t:res.t,m:res.b64.slice(i*SZ,(i+1)*SZ)},false);
+    for(var i=0;i<parts;i++)(function(i){
+      setTimeout(function(){mbPub({k:'vm',f:MB.id,id:id,i:i,n:parts,d:dur,t:res.t,m:res.b64.slice(i*SZ,(i+1)*SZ)},false)},i*70);
+    })(i);
     pttState('idle');
     vmRow({d:dur},true);
   },function(){pttState('idle');toast('التسجيل مش نافع، جرّب تاني')});
@@ -1657,4 +1660,4 @@ route();
 })();
 </script>
 </body>
-         </html>
+     </html>
