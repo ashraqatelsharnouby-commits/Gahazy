@@ -713,91 +713,191 @@ function knowCompare(a,b,url,mine){
   if(mine){on('#sh',function(){share(url,'كتبت حاجاتي والأغاني. دي بطاقتنا')});on('#cp',function(){copy(url)})}
 }
 
-/* ---------- المباشر (تجريبي) ---------- */
-var LV={on:false,peer:null,conn:null,role:'',code:'',tid:'',mine:null,theirs:null,other:null};
-var PEER_SRC=['peerjs.min.js','https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js','https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js'];
-function loadPeer(){
-  return new Promise(function(res,rej){
-    if(window.Peer)return res();
-    var k=0;(function next(){
-      if(k>=PEER_SRC.length)return rej('lib');
-      var sc=document.createElement('script');sc.src=PEER_SRC[k++];
-      sc.onload=function(){window.Peer?res():next()};sc.onerror=next;document.head.appendChild(sc);
-    })();
+/* ---------- المباشر: غرفة على بروكر عام + تشفير ---------- */
+var MB={urls:['wss://broker.emqx.io:8084/mqtt','wss://broker.hivemq.com:8884/mqtt','wss://test.mosquitto.org:8081/mqtt'],
+ ws:null,ok:false,code:'',topic:'',key:null,id:'',hostId:'',state:null,tid:'',mine:null,other:null,on:false,shown:false,dead:false,picking:false,keep:null,tries:0};
+var TE2=new TextEncoder(),TD2=new TextDecoder();
+function mstr(s){var b=TE2.encode(s),o=[b.length>>8,b.length&255];for(var i=0;i<b.length;i++)o.push(b[i]);return o}
+function mvar(n){var o=[];do{var d=n%128;n=Math.floor(n/128);if(n>0)d|=128;o.push(d)}while(n>0);return o}
+function mpkt(t,b){return new Uint8Array([t].concat(mvar(b.length)).concat(b))}
+function mconn(cid){return mpkt(16,[0,4,77,81,84,84,4,2,0,60].concat(mstr(cid)))}
+function msub(id,topic){return mpkt(0x82,[id>>8,id&255].concat(mstr(topic)).concat([0]))}
+function mpub(topic,payload,retain){var b=mstr(topic),p=TE2.encode(payload);for(var i=0;i<p.length;i++)b.push(p[i]);return mpkt(retain?0x31:0x30,b)}
+function mparse(u){
+  var i=1,mult=1,len=0,d;
+  do{d=u[i++];len+=(d&127)*mult;mult*=128}while(d&128);
+  var type=u[0]>>4;
+  if(type!==3)return {type:type};
+  var tl=(u[i]<<8)|u[i+1];i+=2;
+  var topic=TD2.decode(u.slice(i,i+tl));i+=tl;
+  if(((u[0]>>1)&3)>0)i+=2;
+  return {type:3,topic:topic,payload:TD2.decode(u.slice(i))};
+}
+function mcode(){var a='ABCDEFGHJKMNPQRSTUVWXYZ23456789',s='';for(var i=0;i<16;i++)s+=a[Math.floor(Math.random()*a.length)];return s}
+function mbFmt(c){return c.replace(/(.{4})/g,'$1 ').trim()}
+function mbKey(code){
+  return crypto.subtle.digest('SHA-256',TE2.encode('sira-couples-v1|'+code)).then(function(h){
+    return crypto.subtle.importKey('raw',h,{name:'AES-GCM'},false,['encrypt','decrypt']);
   });
 }
-function liveReset(){try{if(LV.conn)LV.conn.close()}catch(e){}try{if(LV.peer)LV.peer.destroy()}catch(e){}LV={on:false,peer:null,conn:null,role:'',code:'',tid:'',mine:null,theirs:null,other:null}}
-function liveFail(msg){
-  render(top('home')+'<div class="hero"><i class="ic ic-signal"></i></div><h2 style="text-align:center">المباشر مش شغال دلوقتي</h2><p class="mute" style="text-align:center">'+esc(msg||'')+'</p><p class="mute" style="text-align:center">مفيش مشكلة: كملوا بالطريقة العادية. كل واحد يعمل الاختبار ويبعت اللينك للتاني، وهتشتغل زي ما هي.</p><button class="btn" data-go="home">ارجع للاختبارات</button>');
-  wireGo();
+function mbEnc(obj){
+  var iv=crypto.getRandomValues(new Uint8Array(12));
+  return crypto.subtle.encrypt({name:'AES-GCM',iv:iv},MB.key,TE2.encode(JSON.stringify(obj))).then(function(ct){
+    var out=new Uint8Array(12+ct.byteLength);out.set(iv,0);out.set(new Uint8Array(ct),12);return b64e(out);
+  });
+}
+function mbDec(str){
+  var u=b64d(str),iv=u.slice(0,12),ct=u.slice(12);
+  return crypto.subtle.decrypt({name:'AES-GCM',iv:iv},MB.key,ct).then(function(pt){return JSON.parse(TD2.decode(pt))});
+}
+function mbReset(){
+  MB.dead=true;try{if(MB.ws)MB.ws.close()}catch(e){}
+  MB.ws=null;MB.ok=false;MB.on=false;MB.state=null;MB.tid='';MB.mine=null;MB.other=null;MB.shown=false;MB.picking=false;MB.code='';MB.topic='';MB.key=null;MB.hostId='';MB.tries=0;
+}
+function mbFail(msg){
+  render(top('home')+'<div class="hero"><i class="ic ic-signal"></i></div><h2 style="text-align:center">الغرفة مش متاحة دلوقتي</h2>'+
+  '<p class="mute" style="text-align:center">'+esc(msg||'')+'</p>'+
+  '<button class="btn" id="again">حاول تاني</button>'+
+  '<p class="mute" style="text-align:center">أو العبوا بالطريقة العادية: كل واحد يعمل الاختبار ويبعت اللينك للتاني.</p>'+
+  '<button class="btn alt" data-go="home">الاختبارات</button>');
+  wireGo();on('#again',function(){liveHome()});
+}
+function mbConnect(cb,silent){
+  var i=0;
+  function next(){
+    if(MB.dead)return;
+    if(i>=MB.urls.length){ if(!silent)mbFail('الشبكة مش بتسمح بالاتصال بالغرفة. جرّبوا واي فاي تاني أو حاولوا تاني بعد شوية.');return }
+    var url=MB.urls[i++],ws;
+    try{ws=new WebSocket(url,'mqtt')}catch(e){next();return}
+    ws.binaryType='arraybuffer';
+    var done=false;
+    var to=setTimeout(function(){if(!done){done=true;try{ws.close()}catch(e){};next()}},9000);
+    ws.onopen=function(){try{ws.send(mconn(MB.id))}catch(e){}};
+    ws.onmessage=function(ev){
+      var m;try{m=mparse(new Uint8Array(ev.data))}catch(e){return}
+      if(m.type===2){if(!done){done=true;clearTimeout(to);MB.ws=ws;MB.ok=true;MB.tries=0;cb()}}
+      else if(m.type===3){mbOnMsg(m.payload)}
+    };
+    ws.onerror=function(){if(!done){done=true;clearTimeout(to);try{ws.close()}catch(e){};next()}};
+    ws.onclose=function(){if(MB.ws===ws){MB.ok=false;MB.ws=null;if(!MB.dead)setTimeout(function(){mbConnect(function(){mbSub();if(MB.state)mbRoom(MB.state)},true)},2500)}};
+  }
+  next();
+}
+function mbSub(){if(MB.ok&&MB.ws){try{MB.ws.send(msub(1,MB.topic))}catch(e){}}}
+function mbPub(obj,retain){
+  if(!MB.ok||!MB.ws||!MB.key)return;
+  mbEnc(obj).then(function(s){if(MB.ok&&MB.ws){try{MB.ws.send(mpub(MB.topic,s,retain))}catch(e){}}},function(){});
+}
+function mbOnMsg(p){mbDec(p).then(mbHandle,function(){})}
+function mbHandle(msg){
+  if(!msg||!msg.k)return;
+  if(msg.k==='hello'){MB.other={n:msg.n,g:msg.g}}
+  if(msg.k==='prog'){var b=document.getElementById('lvb');if(b)b.textContent='التاني وصل لسؤال '+msg.i+' من '+msg.n}
+  if(msg.k==='room')mbRoom(msg);
+}
+function mbRoom(st){
+  if(!st||st.k!=='room')return;
+  MB.state=st;if(st.host)MB.hostId=st.host;
+  var mineKey=(MB.id===MB.hostId)?'a':'b',otherKey=mineKey==='a'?'b':'a';
+  if(st.tid&&st[mineKey]&&st[otherKey]){mbCompare(st.tid,st.a,st.b);return}
+  if(st.tid&&!MB.on&&!MB.mine){MB.tid=st.tid;liveStart(st.tid);return}
+  if(!MB.on&&!MB.mine)mbPick();
+}
+function mbCodeBox(){
+  return '<div class="sec"><h3>كود الغرفة</h3><div class="q" style="direction:ltr;text-align:center;letter-spacing:2px;font-size:20px">'+esc(mbFmt(MB.code))+'</div>'+
+  '<p class="mute">الكود شغال حتى لو قفلت الصفحة. التاني يفتح نفس اللينك ويكتبه.</p>'+
+  '<button class="btn" id="sh">ابعت اللينك</button><button class="btn alt" id="cp">انسخ اللينك</button></div>';
+}
+function mbWireCode(){
+  var url=base()+'#/live/'+MB.code;
+  on('#sh',function(){share(url,'غرفة اللعبة: '+mbFmt(MB.code))});
+  on('#cp',function(){copy(url)});
 }
 function liveHome(){
-  liveReset();
-  render(top('home')+'<div class="hero"><i class="ic ic-signal"></i></div><h2 style="text-align:center">مباشر مع بعض (تجريبي)</h2>'+
-  '<p class="mute" style="text-align:center">واحد فيكم يفتح غرفة ويبعت الكود، والتاني يدخل بيه. تعملوا الاختبار سوا ولما تخلصوا تظهر المقارنة عند الاتنين في نفس اللحظة. لو الاتصال ماشتغلش، الطريقة العادية باللينك موجودة وشغالة دايماً.</p>'+
-  '<button class="btn" id="mk">افتح غرفة</button><button class="btn alt" id="jn">ادخل بكود</button>');
-  wireGo();on('#mk',liveHost);on('#jn',liveJoinScreen);
+  mbReset();MB.dead=false;
+  render(top('home')+'<div class="hero"><i class="ic ic-signal"></i></div><h2 style="text-align:center">مباشر مع بعض</h2>'+
+  '<p class="mute" style="text-align:center">واحد يفتح غرفة ويبعت الكود، والتاني يدخل بيه. الغرفة عايشة على النت: تقدروا تقفلوا الصفحة وتبعته، وترجعوا تفتحوها وتلاقوا كل حاجة زي ما هي.</p>'+
+  '<p class="mute" style="text-align:center">الكود طويل والرسايل مشفّرة، ومفيش أسماء ولا تفاصيل ظاهرة لحد.</p>'+
+  '<button class="btn" id="mk">افتح غرفة</button><button class="btn alt" id="jn">ادخل بكود</button>'+
+  '<button class="btn ghost" data-go="home">بدون كود: العبوا واحد ورا التاني</button>');
+  wireGo();on('#mk',mbHost);on('#jn',mbJoinScreen);
 }
-function rcode(){var a='ACDEFGHJKMNPQRSTUVWXYZ23456789',s='';for(var i=0;i<5;i++)s+=a[Math.floor(Math.random()*a.length)];return s}
-function liveHost(){
+function mbHost(){
+  mbReset();MB.dead=false;
+  MB.code=mcode();MB.id='sc'+mcode().slice(0,10);MB.hostId=MB.id;MB.topic='sc/'+MB.code;
   render(top('#/live')+'<h2 style="text-align:center">بجهّز الغرفة…</h2>');wireGo();
-  loadPeer().then(function(){
-    var tries=0;(function open(){
-      var code=rcode();var p=new Peer('cglive-'+code);LV.peer=p;LV.role='host';LV.code=code;
-      p.on('error',function(e){if(e.type==='unavailable-id'&&tries++<4){open();return}liveFail('تعذر الاتصال بخدمة الغرف ('+e.type+').')});
-      p.on('open',function(){
-        render(top('#/live')+'<div class="hero"><i class="ic ic-key"></i></div><h2 style="text-align:center">كود الغرفة</h2><div class="q" style="text-align:center;font-size:44px;letter-spacing:8px;direction:ltr">'+code+'</div><p class="mute" style="text-align:center">ابعته للطرف التاني وخليه يفتح نفس اللينك ويدخل الكود. أنا مستني…</p>');wireGo();
-      });
-      p.on('connection',function(c){LV.conn=c;wireConn(c);c.on('open',function(){c.send({k:'hello',n:me.name||'',g:me.g||''});livePick()})});
-    })();
-  },function(){liveFail('تعذر تحميل خدمة الاتصال.')});
+  mbKey(MB.code).then(function(k){
+    MB.key=k;
+    mbConnect(function(){
+      mbSub();
+      mbPub({k:'room',host:MB.hostId,tid:'',a:null,b:null},true);
+      render(top('#/live')+'<div class="hero"><i class="ic ic-key"></i></div><h2 style="text-align:center">الغرفة جاهزة</h2>'+mbCodeBox()+
+      '<p class="mute" style="text-align:center">سيب الصفحة مفتوحة لو تقدر، ولو قفلتها مش هيحصل حاجة.</p>');
+      wireGo();mbWireCode();
+    });
+  },function(){mbFail('المتصفح مش بيسمح بالتشفير. جرّبوا متصفح تاني.')});
 }
-function liveJoinScreen(){
-  render(top('#/live')+'<h2>ادخل كود الغرفة</h2><input id="cd" maxlength="5" style="direction:ltr;text-align:center;font-size:30px;letter-spacing:8px;text-transform:uppercase" placeholder="XXXXX"><button class="btn" id="go">ادخل</button>');wireGo();
-  on('#go',function(){
-    var code=(app.querySelector('#cd').value||'').trim().toUpperCase();if(code.length<5){toast('اكتب الكود كامل');return}
-    render(top('#/live')+'<h2 style="text-align:center">بتصل بالغرفة…</h2>');wireGo();
-    loadPeer().then(function(){
-      var p=new Peer();LV.peer=p;LV.role='guest';LV.code=code;var done=false;
-      var to=setTimeout(function(){if(!done)liveFail('الاتصال أخد وقت أطول من اللازم. ممكن الشبكة مش بتسمح بالاتصال المباشر.')},20000);
-      p.on('error',function(e){clearTimeout(to);done=true;liveFail(e.type==='peer-unavailable'?'الكود ده مش موجود، اتأكد منه أو اطلب كود جديد.':'تعذر الاتصال ('+e.type+').')});
-      p.on('open',function(){var c=p.connect('cglive-'+code,{reliable:true});LV.conn=c;wireConn(c);c.on('open',function(){clearTimeout(to);done=true;c.send({k:'hello',n:me.name||'',g:me.g||''});
-        render(top('home')+'<div class="hero"><i class="ic ic-check"></i></div><h2 style="text-align:center">اتوصلت بالغرفة</h2><p class="mute" style="text-align:center">مستني التاني يختار الاختبار…</p>');wireGo()})});
-    },function(){liveFail('تعذر تحميل خدمة الاتصال.')});
+function mbJoinScreen(){
+  mbReset();MB.dead=false;
+  render(top('#/live')+'<h2>ادخل كود الغرفة</h2><input id="cd" style="direction:ltr;text-align:center;font-size:18px;letter-spacing:2px;text-transform:uppercase" placeholder="XXXX XXXX XXXX XXXX"><button class="btn" id="go">ادخل</button>');
+  wireGo();
+  on('#go',function(){mbJoinWith(app.querySelector('#cd').value)});
+}
+function mbJoinWith(raw){
+  var code=(raw||'').replace(/[^A-Za-z0-9]/g,'').toUpperCase();
+  if(code.length<12){toast('الكود ناقص، انسخه كامل');return}
+  mbReset();MB.dead=false;
+  MB.code=code;MB.id='sc'+mcode().slice(0,10);MB.topic='sc/'+code;
+  render(top('#/live')+'<h2 style="text-align:center">بدخل الغرفة…</h2>');wireGo();
+  mbKey(code).then(function(k){
+    MB.key=k;
+    mbConnect(function(){
+      mbSub();
+      mbPub({k:'hello',n:me.name||'',g:me.g||''},false);
+      setTimeout(function(){if(!MB.state&&!MB.dead)mbFail('مفيش غرفة بالكود ده. اتأكد من الكود كله، أو اطلب كود جديد.')},8000);
+    });
+  },function(){mbFail('المتصفح مش بيسمح بالتشفير. جرّبوا متصفح تاني.')});
+}
+function mbPick(){
+  if(MB.picking)return;MB.picking=true;
+  render(top('home')+'<div class="hero"><i class="ic ic-sparkle"></i></div><h2 style="text-align:center">انتوا في الغرفة</h2><p class="mute" style="text-align:center">اختار حاجة تعملوها سوا. اللي تختاروه هيبدأ عند الاتنين.</p>'+
+  TORD.map(function(id){return '<button class="tile" data-t="'+id+'"><b>'+T[id].emoji+' '+T[id].title+'</b></button>'}).join('')+
+  '<button class="tile" data-t="ag"><b><i class="ic ic-check"></i> اتفاقاتنا</b></button>'+
+  '<p class="mute" style="text-align:center;font-size:14px">كود الغرفة: <span style="direction:ltr;display:inline-block">'+esc(mbFmt(MB.code))+'</span></p>');
+  wireGo();
+  onAll('[data-t]',function(e){
+    var id=e.getAttribute('data-t');MB.tid=id;MB.picking=false;
+    mbPub({k:'room',host:MB.hostId,tid:id,a:null,b:null},true);
+    liveStart(id);
   });
-}
-function wireConn(c){
-  c.on('data',function(d){
-    if(!d||!d.k)return;
-    if(d.k==='hello')LV.other={n:d.n,g:d.g};
-    if(d.k==='start')liveStart(d.tid);
-    if(d.k==='res'){LV.theirs=d.r;liveMaybeDone()}
-    if(d.k==='prog'){var b=document.getElementById('lvb');if(b)b.textContent='التاني وصل لسؤال '+d.i+' من '+d.n}
-  });
-  c.on('close',function(){if(LV.on){toast('الاتصال اتقطع. تقدروا تكملوا باللينك');LV.on=false}});
-}
-function livePick(){
-  render(top('home')+'<div class="hero"><i class="ic ic-sparkle"></i></div><h2 style="text-align:center">الاتنين في الغرفة</h2><p class="mute" style="text-align:center">اختار حاجة تعملوها سوا:</p>'+
-  TORD.map(function(id){return '<button class="tile" data-t="'+id+'"><b>'+T[id].emoji+' '+T[id].title+'</b></button>'}).join('')+'<button class="tile" data-t="ag"><b><i class="ic ic-check"></i> اتفاقاتنا</b></button>');
-  wireGo();onAll('[data-t]',function(e){var id=e.getAttribute('data-t');LV.conn.send({k:'start',tid:id});liveStart(id)});
 }
 function liveStart(id){
-  LV.on=true;LV.tid=id;LV.mine=null;LV.theirs=null;
+  MB.on=true;MB.picking=false;MB.tid=id;MB.mine=null;MB.shown=false;
   if(id==='ag')agreeIntro(null);else testStart(id,null);
 }
-function livePing(i,n){if(LV.on&&LV.conn&&LV.conn.open)try{LV.conn.send({k:'prog',i:i,n:n})}catch(e){}}
-function liveBadge(){return LV.on?'<p class="mute" id="lvb" style="font-size:14px;margin:0">مباشر مع '+esc((LV.other&&LV.other.n)||'التاني')+'</p>':''}
+function livePing(i,n){if(MB.ok&&MB.on)mbPub({k:'prog',i:i,n:n},false)}
+function liveBadge(){return MB.on?'<p class="mute" id="lvb" style="font-size:14px;margin:0">مباشر مع '+esc((MB.other&&MB.other.n)||'التاني')+'</p>':''}
 function liveFinish(r){
-  LV.mine=r;try{LV.conn.send({k:'res',r:r})}catch(e){}
-  if(LV.theirs){liveMaybeDone();return}
-  render(top()+'<div class="hero"><i class="ic ic-hourglass"></i></div><h2 style="text-align:center">خلصت. مستني '+esc((LV.other&&LV.other.n)||'التاني')+'…</h2><p class="mute" style="text-align:center">المقارنة هتظهر عند الاتنين أول ما يخلص.</p><button class="btn ghost" id="lk">مستعجل؟ خد لينك وابعته بدل الانتظار</button>');
-  on('#lk',function(){LV.on=false;var r2=LV.mine;if(LV.tid==='ag')agreeLinkOnly(r2);else testLinkOnly(LV.tid,r2)});
+  MB.mine=r;
+  var st=MB.state||{k:'room',host:MB.hostId,tid:MB.tid,a:null,b:null};
+  var key=(MB.id===MB.hostId)?'a':'b',other=(key==='a')?'b':'a';
+  var next={k:'room',host:MB.hostId,tid:MB.tid,a:st.a||null,b:st.b||null};
+  next[key]=r;MB.state=next;
+  mbPub(next,true);
+  if(next[other]){mbCompare(next.tid,next.a,next.b);return}
+  render(top()+'<div class="hero"><i class="ic ic-hourglass"></i></div><h2 style="text-align:center">خلصت. مستني التاني…</h2>'+
+  '<p class="mute" style="text-align:center">الكود شغال حتى لو قفلت الصفحة. ارجع افتح نفس اللينك والكود هيجيب كل حاجة.</p>'+mbCodeBox()+
+  '<button class="btn ghost" id="lk">مستعجل؟ خد لينك وابعته بدل الانتظار</button>');
+  wireGo();mbWireCode();
+  on('#lk',function(){var r2=MB.mine,tid=MB.tid;MB.dead=true;if(tid==='ag')agreeLinkOnly(r2);else testLinkOnly(tid,r2)});
 }
-function liveMaybeDone(){
-  if(!(LV.mine&&LV.theirs))return;
-  var a=LV.role==='host'?LV.mine:LV.theirs,b=LV.role==='host'?LV.theirs:LV.mine;var id=LV.tid;LV.on=false;
-  if(id==='ag')agreeCompare(a,b,'',false);else compareView(id,a,b,'',false);
+function mbCompare(tid,a,b){
+  if(MB.shown)return;MB.shown=true;MB.on=false;
+  if(tid==='ag')agreeCompare(a,b,'',false);else compareView(tid,a,b,'',false);
 }
+function mbMaybeDone(){if(MB.state&&MB.state.a&&MB.state.b)mbCompare(MB.state.tid,MB.state.a,MB.state.b)}
+if(!MB.keep)MB.keep=setInterval(function(){if(MB.ok&&MB.ws&&MB.ws.readyState===1){try{MB.ws.send(new Uint8Array([0xC0,0x00]))}catch(e){}}},25000);
+document.addEventListener('visibilitychange',function(){if(!document.hidden&&MB.code&&!MB.ok&&!MB.dead){mbConnect(function(){mbSub();if(MB.state)mbRoom(MB.state)},true)}});
 
 /* موجه */
 function route(){
@@ -805,6 +905,7 @@ function route(){
   if(m=h.match(/^#\/test=(\w+)/)){if(T[m[1]])return testStart(m[1])}
   if(m=h.match(/^#\/t=(.+)$/))return dec(m[1]).then(function(d){if(d.t==='ag')agreeIntro({n:d.n,g:d.g,m:d.m});else testStart(d.t,{n:d.n,g:d.g,s:d.s})},function(){toast('اللينك ناقص أو مقطوع');home()});
   if(m=h.match(/^#\/cmp=(.+)$/))return dec(m[1]).then(function(d){if(d.t==='ag')agreeCompare(d.a,d.b,'',false);else compareView(d.t,d.a,d.b,'',false)},function(){toast('اللينك ناقص أو مقطوع');home()});
+  if(m=h.match(/^#\/live\/([A-Za-z0-9]+)$/))return mbJoinWith(m[1]);
   if(h.indexOf('#/live')===0)return liveHome();
   if(h.indexOf('#/agree')===0)return agreeHome();
   if(h.indexOf('#/mine')===0)return mineStart();
