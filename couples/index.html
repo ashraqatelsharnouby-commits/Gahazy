@@ -1107,6 +1107,7 @@ function vmPlay(url){
 var MB={urls:['wss://broker.emqx.io:8084/mqtt','wss://broker.hivemq.com:8884/mqtt','wss://test.mosquitto.org:8081/mqtt'],
  ws:null,ok:false,code:'',topic:'',key:null,id:'',hostId:'',state:null,tid:'',mine:null,other:null,on:false,shown:false,dead:false,picking:false,keep:null,tries:0};
 var TE2=new TextEncoder(),TD2=new TextDecoder();
+try{window.__sc={MB:MB,VT:VT}}catch(e){}
 function mstr(s){var b=TE2.encode(s),o=[b.length>>8,b.length&255];for(var i=0;i<b.length;i++)o.push(b[i]);return o}
 function mvar(n){var o=[];do{var d=n%128;n=Math.floor(n/128);if(n>0)d|=128;o.push(d)}while(n>0);return o}
 function mpkt(t,b){return new Uint8Array([t].concat(mvar(b.length)).concat(b))}
@@ -1166,7 +1167,7 @@ function mbConnect(cb,silent){
     ws.onopen=function(){try{ws.send(mconn(MB.id))}catch(e){}};
     ws.onmessage=function(ev){
       var m;try{m=mparse(new Uint8Array(ev.data))}catch(e){return}
-      if(m.type===2){if(!done){done=true;clearTimeout(to);MB.ws=ws;MB.ok=true;MB.tries=0;cb()}}
+      if(m.type===2){if(!done){done=true;clearTimeout(to);MB.ws=ws;MB.ok=true;MB.tries=0;MB.broker=url;cb()}}
       else if(m.type===3){mbOnMsg(m.payload)}
     };
     ws.onerror=function(){if(!done){done=true;clearTimeout(to);try{ws.close()}catch(e){};next()}};
@@ -1182,7 +1183,9 @@ function mbPub(obj,retain){
 function mbOnMsg(p){mbDec(p).then(mbHandle,function(){})}
 function mbHandle(msg){
   if(!msg||!msg.k)return;
-  if(msg.k==='hello'){if(msg.f&&msg.f===MB.id)return;MB.other={n:msg.n,g:msg.g};if(!msg.r&&MB.ok)mbPub({k:'hello',f:MB.id,r:1,n:me.name||'',g:me.g||''},false);if(MB.id===MB.hostId&&!MB.on&&!MB.mine)mbPick()}
+  if(msg.k==='hello'){if(msg.f&&msg.f===MB.id)return;MB.other={n:msg.n,g:msg.g};if(!msg.r&&MB.ok)mbPub({k:'hello',f:MB.id,r:1,n:me.name||'',g:me.g||''},false);
+    if(MB.id===MB.hostId&&MB.ok){var _st=MB.state||{k:'room',host:MB.hostId,tid:'',a:null,b:null};mbPub({k:'room',host:MB.hostId,tid:_st.tid||'',a:_st.a||null,b:_st.b||null},true)}
+    if(MB.id===MB.hostId&&!MB.on&&!MB.mine)mbPick()}
   if(msg.k==='prog'){if(msg.f&&msg.f===MB.id)return;var b=document.getElementById('lvb');if(b)b.textContent='التاني وصل لسؤال '+msg.i+' من '+msg.n}
   if(msg.k==='room')mbRoom(msg);
   if(msg.k==='ch'&&msg.f===MB.id)return;
@@ -1260,7 +1263,11 @@ function mbJoinWith(raw){
       mbSub();
       pttShow(true);
       mbPub({k:'hello',f:MB.id,n:me.name||'',g:me.g||''},false);
-      setTimeout(function(){if(!MB.state&&!MB.dead)mbFail('مفيش غرفة بالكود ده. اتأكد من الكود كله، أو اطلب كود جديد.')},8000);
+      setTimeout(function(){
+        if(MB.state||MB.dead)return;
+        mbPub({k:'hello',f:MB.id,n:me.name||'',g:me.g||''},false);
+        setTimeout(function(){if(!MB.state&&!MB.dead)mbFail('مفيش غرفة بالكود ده. اتأكد من الكود كله، أو اطلب كود جديد.')},8000);
+      },6000);
     });
   },function(){mbFail('المتصفح مش بيسمح بالتشفير. جرّبوا متصفح تاني.')});
 }
