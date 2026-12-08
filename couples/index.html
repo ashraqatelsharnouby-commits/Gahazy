@@ -296,7 +296,7 @@ function codeScreen(){
   wireGo();
   on('#go',function(){
     var v=app.querySelector('#c').value.trim();
-    var m=v.match(/#\/(guess|result|t|cmp)=(.+)$/);
+    var m=v.match(/#\/(guess|result|t|cmp|kn|knc)=(.+)$/);
     if(m){location.hash='#/'+m[1]+'='+m[2].trim();return}
     if(/^[zp][A-Za-z0-9_-]+$/.test(v)){location.hash='#/guess='+v;return}
     toast('مش لاقي لينك صالح');
@@ -385,9 +385,10 @@ function fx(x){if(me.g!=='f')return x;return x.replace(/(^|[\s"،])(زعلان|�
 var TORD=['ll','ap','ca'];
 function rankOf(sc){return sc.map(function(v,i){return i}).sort(function(a,b){return sc[b]-sc[a]||a-b})}
 function ordn(i){return ['الأولى','التانية','التالتة','الرابعة','الخامسة'][i]}
-function tcFrom(tid,set){var t=T[tid];var sc=t.keys.map(function(){return 0});(set||[]).forEach(function(i){sc[i]++});return sc}
+function tcFrom(tid,set){var t=T[tid];var sc=t.keys.map(function(){return 0});var cnt=t.keys.map(function(){return 0});if(t.sc)t.sc.forEach(function(q){q[1].forEach(function(o,k){var key=o instanceof Array?o[0]:k;if(cnt[key]!=null)cnt[key]++})});(set||[]).forEach(function(i){if(sc[i]!=null)sc[i]++});if(t.norm){sc=sc.map(function(v,k){return cnt[k]?v/cnt[k]:0})}return sc}
 function testHome(){
   render(top()+tabs('t')+'<h1>اختباراتنا</h1><p class="mute">كل واحد فيكم يعمل الاختبار على موبايله، وبعدين تشوفوا الفرق بينكم وإزاي تتعاملوا معاه. مفيش نتيجة صح ولا غلط.</p>'+
+  '<button class="tile" data-go="#/me"><b><i class="ic ic-heart"></i> بطاقة اعرفني: حاجات محتاجة شغل والأغاني</b><span>كل واحد يكتب حاجاته بنفسه، والتاني يشوفها.</span></button>'+
   TORD.map(function(id){return '<button class="tile" data-go="#/test='+id+'"><b>'+T[id].emoji+' '+T[id].title+'</b><span>'+T[id].desc+'</span></button>'}).join('')+
   '<button class="tile" data-go="#/live"><b><i class="ic ic-signal"></i> مباشر مع بعض (تجريبي)</b><span>كود غرفة والاتنين يعملوا الاختبار سوا. لو ماشتغلش، اللينك دايماً موجود.</span></button>'+
   '<button class="tile" data-go="#/code"><b><i class="ic ic-mail"></i> جالك لينك من الطرف التاني؟</b><span>الصقه هنا.</span></button>'+
@@ -406,7 +407,7 @@ function testQ(){
   var t=TS,d=T[t.id],i=t.i;livePing(i+1,d.pairs?d.pairs.length:d.sc.length);var _u=0,n=d.pairs?d.pairs.length:d.sc.length;
   var opts;
   if(d.pairs){opts=d.pairs[i].slice();if(i%2)opts.reverse();opts=opts.map(function(o){return {k:o[0],x:o[1]}})}
-  else{var e=d.sc[i][1];opts=e.map(function(x,k){return {k:k,x:x}});var r=i%4;opts=opts.slice(r).concat(opts.slice(0,r))}
+  else{var e=d.sc[i][1];opts=e.map(function(x,k){return {k:(x instanceof Array?x[0]:k),x:(x instanceof Array?x[1]:x)}});var r=i%4;opts=opts.slice(r).concat(opts.slice(0,r))}
   render(top()+'<div class="bar"><i style="width:'+(i/n*100)+'%"></i></div><p class="mute">'+(i+1)+' من '+n+'</p>'+
   '<div class="q">'+(d.pairs?'أنهي أقرب ليك؟':esc(fx(d.sc[i][0]))+'<br><span class="mute">اختار الأقرب ليك:</span>')+'</div>'+
   opts.map(function(o){return '<button class="tile" data-k="'+o.k+'" style="margin:8px 0"><b style="font-size:18px;margin:0">'+esc(fx(o.x))+'</b></button>'}).join(''));
@@ -449,7 +450,15 @@ function compareView(id,a,b,url,mine){
   }
   var gap=0,gk=-1;a.s.forEach(function(v,k){var df=Math.abs(rankOf(a.s).indexOf(k)-rankOf(b.s).indexOf(k));if(df>gap){gap=df;gk=k}});
   if(gk>=0&&gap>=2&&gk!==ra[0]&&gk!==rb[0])lines.push('<div class="item">أكبر فرق في الترتيب بينكم في <b>'+d.keys[gk]+'</b>: عند '+nm(a)+' هي رقم '+(ra.indexOf(gk)+1)+' وعند '+nm(b)+' رقم '+(rb.indexOf(gk)+1)+'. اسألوا بعض إيه معناها لكل واحد فيكم.</div>');
-  render(top()+'<div class="hero">'+d.emoji+'</div><h2 style="text-align:center">'+d.title+': '+nm(a)+' و'+nm(b)+'</h2>'+
+  var sh='';
+  if(d.shared){
+    var ta=ra.slice(0,2),tb=rb.slice(0,2),same=ta.filter(function(k){return tb.indexOf(k)>=0});
+    sh='<div class="sec t"><h3><i class="ic ic-chat"></i> العلاقة: منين نبدأ</h3>'+
+    (same.length?'<p class="mute">الاتنين شايفين نفس الحاجات دي تقريباً. دي أول حاجة تستاهل قعدة:</p>'+same.map(function(k){return '<div class="item"><b>'+d.keys[k]+'</b><div class="mute">'+d.tip[k]+'</div></div>'}).join(''):'<p class="mute">كل واحد شايف حاجة مختلفة، وده طبيعي. اقروا ترتيب بعض، واسألوا: إيه اللي بيخليك تحس إن دي أكتر حاجة محتاجة شغل؟</p>')+
+    '<div class="item"><div class="qq">اللي '+nm(a)+' شايفه أهم</div>'+ta.map(function(k){return d.keys[k]}).join(' · ')+'</div>'+
+    '<div class="item"><div class="qq">اللي '+nm(b)+' شايفه أهم</div>'+tb.map(function(k){return d.keys[k]}).join(' · ')+'</div></div>';
+  }
+  render(top()+'<div class="hero">'+d.emoji+'</div><h2 style="text-align:center">'+d.title+': '+nm(a)+' و'+nm(b)+'</h2>'+sh+
   '<div class="sec g"><h3>إزاي بتقدروا تتعاملوا مع الفرق</h3>'+lines.join('')+'</div>'+
   rankHTML(id,a.s,a.n)+rankHTML(id,b.s,b.n)+
   (mine?'<button class="btn" id="sh">ابعت المقارنة ل'+nm(a)+'</button><button class="btn alt" id="cp">انسخ لينك المقارنة</button><textarea class="link" readonly id="lk">'+esc(url)+'</textarea>':'')+
@@ -528,7 +537,43 @@ T.wr={title:'إيه اللي بيشغلك قبل الجواز',emoji:'<i class="
  [[3,'وقت لنفسي'],[4,'مستقبل شغلي']],
  [[4,'فرص الشغل والسفر'],[3,'أصحابي وهواياتي']]
  ]};
-TORD=['ll','gv','ap','ca','dm','wr'];
+T.wk={title:'حاجات محتاجة شغل فيّ',emoji:'<i class="ic ic-leaf"></i>',desc:'١٢ موقف. اختار أقرب تصرف ليك لما الدنيا تضيق. مفيش إجابة أحسن من التانية، كلنا عندنا حاجات محتاجة شغل.',norm:true,
+ keys:['العصبية والكلام الحاد','الغيرة والتفتيش','النقد والزعل من الصغيرة','الانسحاب والسكوت','التحكم والتمسك بالرأي','الكتمان والتأجيل'],
+ mean:['لما بتضايق، الكلام بيسبقك وبيطلع حاد.','الشك والتفتيش بياخدوا مساحة أكبر من اللازم.','بتشوف الصغيرة وبتفضل في دماغك.','بتسكت وتبعد، واللي حواليك مش فاهمين إيه حصل.','بتحب الأمور تمشي بطريقتك، وده بيتعب اللي حواليك.','بتكتّم اللي جواك وبتأجل، لحد ما الحاجة تبقى ضغط.'],
+ tip:['قبل ما ترد، خد نفس واطلب دقيقتين. وقول: أنا متضايق دلوقتي ومحتاج أهدى، بدل ما ترد بجرح.','اسأل سؤال واحد واضح بدل ما تجمع إشارات. والاتفاق على حدود واضحة أريح من التفتيش.','قول حاجة واحدة بس في وقتها، وبصيغة: أنا حسيت، مش: إنت دايماً.','قول: محتاج وقت وأرجعلك. الابتعاد من غير كلمة بيتفهم إهمال.','جرّب تسيب حاجة واحدة تتاخد من غيرك، وشوف إن النتيجة غالباً مقبولة.','أصغر خطوة في أول خمس دقايق أحسن من خطة كبيرة بكرة.'],
+ sc:[
+ ['لما حد قالك حاجة ضايقتك في وسط كلام عادي',[[0,'أرد على طول بكلام ممكن يطلع حاد'],[2,'أقول لنفسي مش مهم وأفضل مفتكرها'],[3,'أسكت وأسيب المكان'],[4,'أحاول أضبط الكلام والموضوع يمشي زي ما أنا عايز']]],
+ ['لما الطرف التاني بيتكلم كتير مع حد تاني',[[1,'أسأل أسئلة كتير وأفتّش'],[2,'أبان عادي وأنا زعلان من جوه'],[3,'أبعد وأقفل الكلام'],[4,'أطلب أعرف كل تفصيلة']]],
+ ['لما حاجة مهمة اتأخرت عليك (مذاكرة، شغل، مكالمة)',[[0,'أتعصب على نفسي وعلى اللي حواليا'],[2,'ألوم حد إنه ماساعدش'],[3,'أسيبها وأبعد عنها خالص'],[5,'أأجلها لآخر لحظة']]],
+ ['لما اختلفتوا على قرار',[[0,'أرفع صوتي'],[2,'أزعل وأفتكرها بعدين'],[3,'أسكت وأوافق وأنا مش مقتنع'],[4,'أمسك رأيي مهما حصل']]],
+ ['لما حد قالك نقد في حاجة عملتها',[[0,'أدافع عن نفسي على طول'],[2,'أعيد الكلام في دماغي كتير'],[3,'أحس إنه بيقلل مني وأبعد'],[4,'أحاول أثبت إنه غلط لحد ما يقتنع']]],
+ ['لما حسيت إن حد بعيد عنك الأيام دي',[[1,'أفتّش ورا السبب وأسأل'],[2,'أزعل من غير ما أقول'],[3,'أبعد أنا كمان وأستنى'],[4,'أطلب منه يثبتلي حبه بحاجة معينة']]],
+ ['لما حاجة في البيت مش عاجبتك',[[0,'أقولها على طول وبطريقة ممكن تكون قاسية'],[2,'أعلّق عليها كل مرة'],[3,'أسكت وأعملها بنفسي وأنا متضايق'],[4,'أصر إنها تتعمل بطريقتي']]],
+ ['لما حد طلب منك حاجة وإنت مش فاضي',[[0,'أرفض بجفاف'],[2,'أوافق وأنا متضايق'],[4,'أعملها بس أمسك كل تفصيلة فيها'],[5,'أوعد وأأجلها']]],
+ ['لما خطة اتغيرت في آخر لحظة',[[0,'أتعصب'],[2,'أعلّق وألوم'],[3,'أفضل مضايق وساكت'],[4,'أصر إننا نعملها زي ما اتفقنا']]],
+ ['لما حسيت إن مجهودك مش متقدّر',[[0,'أتعصب'],[2,'أفتكرها وأحاسب بعدين'],[3,'أزعل وأبعد'],[4,'أطلب حاجة معينة تثبت التقدير']]],
+ ['لما مش متأكد إن حد بيحبك زي ما إنت عايز',[[1,'أسأل أسئلة كتير لحد ما أتأكد'],[2,'أزعل من غير كلام'],[3,'أبعد وأختبره'],[4,'أطلب تأكيد على طول']]],
+ ['لما قدامك حاجة لازم تتعمل ومفيش حد هيعملها',[[0,'أعملها وأنا معصب'],[2,'أشتكي وألوم'],[3,'أعملها وأنا شايل ومتضايق'],[5,'أأجلها']]]
+ ]};
+T.rl={title:'حاجات محتاجة شغل في العلاقة',emoji:'<i class="ic ic-check"></i>',shared:true,norm:true,desc:'١٢ سؤال عن علاقتكم انتوا الاتنين. كل واحد يجاوب لوحده، وبعدها تشوفوا إيه اللي محتاج شغل في العلاقة نفسها، مش في حد فيكم.',
+ keys:['الكلام وقت الخلاف','الوقت والمساحة','الفلوس والتخطيط','العيلتين والحدود','الاهتمام والروتين','الثقة والاطمئنان'],
+ mean:['الخلاف بينكم بيلف ويرجع لنفس المكان، والكلام نفسه هو اللي بيتعبكم.','الوقت: كل واحد مشغول، والوقت اللي بينكم قليل أو مش متفقين عليه.','الفلوس والخطط: الأولويات والمصاريف محتاجة اتفاق واضح بأرقام.','الأهل والحدود: مش واضح إيه اللي بينكم وإيه اللي بيتحكي، والرأي الخارجي بيدخل كتير.','الاهتمام والروتين: الحب موجود بس مش بيبان في اليوم العادي.','الثقة والاطمئنان: الشك أو الخوف من اللي جاي بياخد مساحة أكبر من اللازم.'],
+ tip:['اتفقوا على طريقة واحدة للخلاف: نوقف، نهدى، ونرجع في وقت محدد. ومن غير كلمة إنت دايماً.','حددوا وقت ثابت كل أسبوع، ولو نص ساعة، من غير موبايل. وقولوا محتاج وقت لما تحتاجوه.','اقعدوا مرة واحدة واكتبوا الأرقام: إيه اللي داخل، إيه اللي خارج، وإيه أول تلات حاجات مهمة.','اتفقوا: إيه اللي بيتحكي للأهل وإيه اللي يفضل بينكم، ومين بيتكلم لما يحصل موقف.','حاجة صغيرة كل يوم: رسالة، كلمة، أو خمس دقايق سؤال حقيقي. الاهتمام بيتحس بالتفاصيل.','اسألوا سؤال واحد واضح بدل التفتيش، واتفقوا على حدود تريّح الاتنين.'],
+ sc:[
+ ['لما بينا خلاف، اللي بيحصل غالباً',[[0,'الكلام بيتحوّل لخناقة أو سكوت طويل'],[2,'بنختلف على الفلوس والخطط'],[4,'بنكمل كأن مفيش حاجة والموضوع بيتراكم'],[5,'بنشك في نية التاني وبنفتكر مواقف قديمة']]],
+ ['أكبر ضغط بينا دلوقتي جاي من',[[1,'الوقت وكل واحد مشغول'],[2,'الفلوس والتجهيز'],[3,'الأهل والحدود'],[5,'الثقة والاطمئنان']]],
+ ['لما نتكلم في التجهيز والبيت',[[0,'الكلام بيتحوّل لخناقة'],[2,'بنختلف على الأولويات والمصاريف'],[3,'رأي الأهل بيدخل في كل حاجة'],[4,'بننسى نتكلم في اللي بينا']]],
+ ['الوقت اللي بنقضيه مع بعض',[[1,'كل واحد في حاجة ومفيش وقت مشترك'],[2,'بنقضيه في ترتيبات ومصاريف'],[3,'بنقضيه مع الأهل أكتر من نفسنا'],[4,'قليل ومش كفاية']]],
+ ['لما واحد فينا زعل من التاني',[[0,'مش بنعرف نوصل لبعض بالكلام'],[1,'محتاجين مساحة أكتر قبل الكلام'],[4,'بنفتقد الاهتمام اللي بيهدي'],[5,'بنفتكر مواقف قديمة وبنفتحها']]],
+ ['الأهل والحدود بينا',[[0,'الكلام في الموضوع ده بيتحوّل لخناقة'],[2,'بنختلف على مساعدة الأهل بالفلوس'],[3,'مش واضح إيه اللي يتحكي وإيه اللي يفضل بينا'],[4,'بنحس إن الأهل بياخدوا وقتنا']]],
+ ['لما نخطط لحاجة جاية',[[1,'مش بنلاقي وقت نتكلم فيه'],[2,'بنختلف على الأولويات'],[3,'الأهل ليهم رأي مختلف'],[5,'بنخاف من اللي جاي وبنشك في بعض']]],
+ ['الاهتمام بينا في اليوم العادي',[[0,'بنعبّر عنه بطرق مش مفهومة للتاني'],[1,'بنحس إن كل واحد مشغول بحاله'],[2,'بقى مرتبط بالمصاريف والواجبات'],[4,'قليل ومش بيبان']]],
+ ['لو حصل خلاف كبير',[[0,'بنفضل نلف في نفس المكان ومش بنحل'],[3,'بيتدخل ناس من بره'],[4,'بنبعد عن بعض أيام'],[5,'الثقة بتتعب وبنفتكرها كتير']]],
+ ['حاجات مش بنتكلم فيها',[[0,'مشاعر وقت الخلاف'],[2,'فلوس ومصاريف'],[3,'حدود مع الأهل'],[5,'شكوك مش متأكدين منها']]],
+ ['لما نحس إن بينا مسافة',[[0,'محتاجين نتكلم بصراحة'],[1,'محتاجين وقت لوحدنا'],[4,'محتاجين اهتمام صغير يبان'],[5,'محتاجين نطمن بعض']]],
+ ['أول حاجة نفسك تتغير بينا',[[0,'إزاي بنتكلم وقت الخلاف'],[1,'نلاقي وقت حقيقي لبعض'],[2,'نتفق على الفلوس والخطط'],[4,'الاهتمام يبان في اليوم العادي']]]
+ ]};
+TORD=['wk','rl','ll','gv','ap','ca','dm','wr'];
 
 /* ---------- الاتفاقات ---------- */
 var AC=[
@@ -614,6 +659,58 @@ function agreeCompare(a,b,url,mine){
   '<button class="btn alt" data-go="home">الاختبارات</button>');
   wireGo();
   if(mine){on('#sh',function(){share(url,'خلصت. دي الاتفاقات بينا')});on('#cp',function(){copy(url)})}
+}
+
+/* ---------- بطاقة اعرفني: حاجات محتاجة شغل + الأغاني ---------- */
+var KN={w:'',s:'',partner:null};
+function cardHTML(x){
+  return '<div class="sec"><h3>'+esc(x.n)+'</h3>'+
+  '<div class="item"><div class="qq">حاجات محتاجة شغل فيه'+s('','ا',x.g)+'</div>'+(x.w?esc(x.w).replace(/\n/g,'<br>'):'<span class="mute">لسه مكتبهاش</span>')+'</div>'+
+  '<div class="item"><div class="qq">أغانيه'+s('','ا',x.g)+' اللي بيحب'+s('','ها',x.g)+'</div>'+(x.s?esc(x.s).replace(/\n/g,'<br>'):'<span class="mute">لسه مكتبهاش</span>')+'</div></div>';
+}
+function knowIntro(partner){
+  KN={w:ls.get('cg_w')||'',s:ls.get('cg_s')||'',partner:partner||null};
+  var p=KN.partner;
+  render(top(p?'#/code':'home')+'<div class="hero"><i class="ic ic-heart"></i></div><h2 style="text-align:center">بطاقة اعرفني</h2>'+
+  (p?'<p class="mute" style="text-align:center">'+esc(p.n)+' كتب حاجاته. اقراها الأول، وبعدين اكتب بتاعتك، وهتشوفوا الاتنين جنب بعض.</p>':'<p class="mute" style="text-align:center">حاجتين بس، تكتبهم بكلامك: حاجات محتاجة شغل فيك، والأغاني اللي بتحبها. التاني هيشوفهم، وإنت هتشوف بتاعه. مفيش حكم هنا، ده كلام بينكم.</p>')+
+  (p?cardHTML(p):'')+
+  '<p class="mute">حاجات محتاجة شغل فيّ</p><textarea id="w" placeholder="اكتب براحتك: إيه اللي بتضايقك في نفسك، أو اللي بيضايق اللي حواليك؟">'+esc(KN.w)+'</textarea>'+
+  '<p class="mute">الأغاني اللي بحبها</p><textarea id="s" placeholder="اسم الأغنية والمطرب، كل واحد في سطر">'+esc(KN.s)+'</textarea>'+
+  whoBlock()+'<button class="btn" id="go">'+(p?'خلصت، شوف الاتنين':'اعمل بطاقتي')+'</button>');
+  wireGo();wireWho();
+  on('#go',function(){
+    if(!readWho())return;
+    KN.w=(app.querySelector('#w').value||'').trim();
+    KN.s=(app.querySelector('#s').value||'').trim();
+    if(!KN.w&&!KN.s){toast('اكتب حاجة واحدة على الأقل');return}
+    ls.set('cg_w',KN.w);ls.set('cg_s',KN.s);
+    var mine={n:me.name,g:me.g,w:KN.w,s:KN.s};
+    if(KN.partner){
+      enc({t:'knc',a:KN.partner,b:mine}).then(function(code){knowCompare(KN.partner,mine,base()+'#/knc='+code,true)});
+      return;
+    }
+    enc({t:'kn',n:me.name,g:me.g,w:KN.w,s:KN.s}).then(function(code){
+      var url=base()+'#/kn='+code;
+      render(top()+'<div class="hero"><i class="ic ic-heart"></i></div><h2 style="text-align:center">جاهزة. ابعت البطاقة للتاني</h2>'+
+      '<p class="mute" style="text-align:center">هيقراها ويكتب بتاعته، وبعدها تشوفوا الاتنين جنب بعض.</p>'+cardHTML(mine)+
+      '<button class="btn" id="sh">ابعت البطاقة</button><button class="btn alt" id="cp">انسخ اللينك</button>'+
+      '<textarea class="link" readonly id="lk">'+esc(url)+'</textarea>'+
+      '<button class="btn ghost" data-go="#/code">وصلني رد؟ افتحه من هنا</button>');
+      wireGo();
+      on('#sh',function(){share(url,'كتبت حاجاتي والأغاني اللي بحبها. دورك')});
+      on('#cp',function(){copy(url)});
+      app.querySelector('#lk').addEventListener('focus',function(e){e.target.select()});
+    });
+  });
+}
+function knowCompare(a,b,url,mine){
+  render(top()+'<div class="hero"><i class="ic ic-heart"></i></div><h2 style="text-align:center">بطاقتكم: '+esc(a.n)+' و'+esc(b.n)+'</h2>'+
+  '<p class="mute" style="text-align:center">مش للمقارنة ولا للحكم. دي حاجات كل واحد قالها عن نفسه، وده أحسن مكان تبدأوا منه كلام حقيقي.</p>'+
+  cardHTML(a)+cardHTML(b)+
+  (mine?'<button class="btn" id="sh">ابعت البطاقتين ل'+esc(a.n)+'</button><button class="btn alt" id="cp">انسخ لينك البطاقتين</button><textarea class="link" readonly id="lk">'+esc(url)+'</textarea>':'')+
+  '<button class="btn alt" data-go="#/me">عدّل بطاقتي</button><button class="btn ghost" data-go="home">الرئيسية</button>');
+  wireGo();
+  if(mine){on('#sh',function(){share(url,'كتبت حاجاتي والأغاني. دي بطاقتنا')});on('#cp',function(){copy(url)})}
 }
 
 /* ---------- المباشر (تجريبي) ---------- */
@@ -716,6 +813,9 @@ function route(){
   if(m=h.match(/^#\/card=(\d+)/)){var n=parseInt(m[1],10);if(C[n]){D.cat=-1;D.list=[];return cards(n)}}
   if(m=h.match(/^#\/guess=(.+)$/))return dec(m[1]).then(guessIntro,function(){toast('اللينك ناقص أو مقطوع');home()});
   if(m=h.match(/^#\/result=(.+)$/))return dec(m[1]).then(function(d){summary(d,{vn:d.vn,vg:d.vg,v:d.v,m:d.m},'',false)},function(){toast('اللينك ناقص أو مقطوع');home()});
+  if(m=h.match(/^#\/kn=(.+)$/))return dec(m[1]).then(function(d){if(d.a)knowCompare(d.a,d.b,'',false);else knowIntro({n:d.n,g:d.g,w:d.w,s:d.s})},function(){toast('اللينك ناقص أو مقطوع');home()});
+  if(m=h.match(/^#\/knc=(.+)$/))return dec(m[1]).then(function(d){knowCompare(d.a,d.b,'',false)},function(){toast('اللينك ناقص أو مقطوع');home()});
+  if(h==='#/me')return knowIntro(null);
   home();
 }
 window.addEventListener('hashchange',route);
