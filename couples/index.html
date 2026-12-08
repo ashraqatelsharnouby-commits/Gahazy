@@ -195,6 +195,13 @@ function wireGo(){
     var t=ev.target;while(t&&t!==app&&!(t.getAttribute&&t.getAttribute('data-go')))t=t.parentNode;
     if(!t||t===app||!t.getAttribute)return;
     if(t.getAttribute('data-room')){ev.preventDefault();mbPick();return}
+    var ac=t.getAttribute('data-act');
+    if(ac){
+      ev.preventDefault();
+      if(MB.code&&MB.ok&&ACTR[ac]){startRoomAct(ACTR[ac]);return}
+      location.hash=ACTH[ac]||'';
+      return;
+    }
     var g=t.getAttribute('data-go');
     ev.preventDefault();
     var tg=(g==='home'?'':g);
@@ -442,14 +449,29 @@ var TORD=['ll','ap','ca'];
 function rankOf(sc){return sc.map(function(v,i){return i}).sort(function(a,b){return sc[b]-sc[a]||a-b})}
 function ordn(i){return ['الأولى','التانية','التالتة','الرابعة','الخامسة'][i]}
 function tcFrom(tid,set){var t=T[tid];var sc=t.keys.map(function(){return 0});var cnt=t.keys.map(function(){return 0});if(t.sc)t.sc.forEach(function(q){q[1].forEach(function(o,k){var key=o instanceof Array?o[0]:k;if(cnt[key]!=null)cnt[key]++})});(set||[]).forEach(function(i){if(sc[i]!=null)sc[i]++});if(t.norm){sc=sc.map(function(v,k){return cnt[k]?v/cnt[k]:0})}return sc}
+var ACTH={me:'#/me',ch:'#/ch',song:'#/song',cards:'#/cards',agree:'#/agree',ll:'#/test=ll',ap:'#/test=ap',ca:'#/test=ca',gv:'#/test=gv',dm:'#/test=dm',wr:'#/test=wr',wk:'#/test=wk',rl:'#/test=rl'};
+var ACTR={me:'kn',ll:'ll',ap:'ap',ca:'ca',gv:'gv',dm:'dm',wr:'wr',wk:'wk',rl:'rl',song:'song',cards:'card'};
+function startRoomAct(id){
+  MB.tid=id;MB.picking=false;MB.answering=false;MB.guessing=false;MB.waiting=false;MB.ans=null;MB.shown=false;MB.on=false;MB.mine=null;
+  MB.state={k:'room',host:MB.hostId,tid:id,a:null,b:null};mbSave();
+  mbPub(MB.state,true);
+  liveStart(id);
+}
 function testHome(){
-  render(top()+tabs('t')+'<h1>اختباراتنا</h1><p class="mute">أحسن طريقة: افتحوا غرفة والعبوا كل حاجة سوا في نفس اللحظة. ولو مش متاح، كل واحد يعمل الاختبار على موبايله وتبعته للتاني.</p>'+
-  '<button class="tile" data-go="#/live"><b><i class="ic ic-signal"></i> مباشر مع بعض: كل حاجة في غرفة واحدة</b><span>الاختبارات، التحديات، الكروت، الأغاني، والمايك. الاتنين يشوفوا نفس الحاجة في نفس الوقت.</span></button>'+
-  '<button class="tile" data-go="#/me"><b><i class="ic ic-heart"></i> خمّن عني: حاجات محتاجة شغل وأغاني</b><span>تختار حاجاتك وأغانيك، والتاني يخمّن، واللعبة تحسب كام حاجة عرفها صح.</span></button>'+
-  TORD.map(function(id){return '<button class="tile" data-go="#/test='+id+'"><b>'+T[id].emoji+' '+T[id].title+'</b><span>'+T[id].desc+'</span></button>'}).join('')+
-  '<button class="tile" data-go="#/ch"><b>⚡ تحدي</b><span>سرعة، ذكريات، تكميل، وأغنية عشوائية تشتغل عندكم الاتنين.</span></button>'+
+  var inRoom=!!(MB.code&&MB.ok);
+  render(top()+tabs('t')+'<h1>اختباراتنا</h1>'+
+  '<p class="mute">'+(inRoom?'انتوا في الغرفة <span style="direction:ltr;display:inline-block">'+esc(mbFmt(MB.code))+'</span> — أي حاجة تدوسوا عليها هتتلعب عندكم الاتنين في نفس اللحظة.':'افتحوا غرفة والعبوا كل حاجة سوا في نفس اللحظة. ولو مش متاح، كل واحد يعمل الاختبار على موبايله وتبعته للتاني.')+'</p>'+
+  '<div style="display:flex;gap:10px;margin:10px 0 2px">'+
+   '<button class="btn" data-act="song" style="margin:0;font-size:17px">🎵 أغنية عشوائية</button>'+
+   '<button class="btn alt" data-go="#/live" style="margin:0;font-size:17px">'+(inRoom?'الغرفة':'ادعو صاحبك')+'</button>'+
+  '</div>'+
+  '<p class="mute" style="text-align:center;font-size:14px;margin:6px 0 0">'+(inRoom?'الغرفة شغالة معاك في أي خانة. الشريط تحت بيفضل شغال.':'الأغنية بتشتغل من غير غرفة، والغرفة بتفضل معاكم وانتوا بتتنقلوا في كل الأقسام.')+'</p>'+
+  '<button class="tile" data-act="me"><b><i class="ic ic-heart"></i> خمّن عني: حاجات محتاجة شغل وأغاني</b><span>تختار حاجاتك وأغانيك، والتاني يخمّن، واللعبة تحسب كام حاجة عرفها صح.</span></button>'+
+  TORD.map(function(id){return '<button class="tile" data-act="'+id+'"><b>'+T[id].emoji+' '+T[id].title+'</b><span>'+T[id].desc+'</span></button>'}).join('')+
+  '<button class="tile" data-act="cards"><b><i class="ic ic-cards"></i> كروت الكلام</b><span>كروت تتكلموا فيها. جوّه الغرفة الكارت بيظهر عند الاتنين.</span></button>'+
+  '<button class="tile" data-act="ch"><b>⚡ تحدي</b><span>سرعة، ذكريات، تكميل، وأغنية عشوائية تشتغل عندكم الاتنين.</span></button>'+
   '<button class="tile" data-go="#/code"><b><i class="ic ic-mail"></i> جالك لينك من الطرف التاني؟</b><span>الصقه هنا.</span></button>'+
-  '<p class="note">مفيش حاجة بتتحفظ على أي سيرفر. النتيجة بتتنقل جوه اللينك.</p>');
+  '<p class="note">'+(inRoom?'الكود والرسايل مشفّرة، ومفيش أسماء ظاهرة.':'مفيش حاجة بتتحفظ على أي سيرفر. النتيجة بتتنقل جوه اللينك.')+'</p>');
   wireGo();
 }
 function tabs(a){return '<div class="chips"><button data-go="home" class="'+(a==='t'?'on':'')+'">الاختبارات</button><button data-go="#/cards" class="'+(a==='c'?'on':'')+'">كروت الكلام</button><button data-go="#/mine" class="'+(a==='m'?'on':'')+'">قد إيه تعرفني</button></div>'}
